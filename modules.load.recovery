@@ -4,7 +4,7 @@ qcom_cpu_vendor_hooks.ko
 clk-rpmh.ko
 gcc-waipio.ko
 icc-rpmh.ko
-qcom_ipcc.ko
+qcom-ipcc.ko
 qcom-pdc.ko
 qcom_tsens.ko
 rpmh-regulator.ko
@@ -56,7 +56,7 @@ proxy-consumer.ko
 qcom-dcvs.ko
 qcom-dload-mode.ko
 qcom_dma_heaps.ko
-qcom_gic_intr_routing.ko
+gic_intr_routing.ko
 qcom_hwspinlock.ko
 qcom_iommu_util.ko
 qcom_llcc_pmu.ko
@@ -70,7 +70,6 @@ qcom_rpmh.ko
 qcom-scm.ko
 qnoc-qos.ko
 qrtr.ko
-regmap-spmi.ko
 rtc-pm8xxx.ko
 secure_buffer.ko
 smem.ko
@@ -78,9 +77,8 @@ socinfo.ko
 stub-regulator.ko
 tmecom-intf.ko
 ufshcd-crypto-qti.ko
-ufs_qcom.ko
+ufs-qcom.ko
 arm_smmu.ko
-msm-geni-se.ko
 mem-offline.ko
 qcom_aoss.ko
 msm_qmp.ko
