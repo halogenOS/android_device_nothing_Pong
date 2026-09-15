@@ -1355,7 +1355,6 @@ vendor/lib64/vendor.qti.hardware.factory@1.0.so
 vendor/lib64/vendor.qti.hardware.factory@1.1.so
 
 # Memory
-vendor/lib64/libvmmem.so
 
 # Native public libraries
 vendor/etc/public.libraries.txt
