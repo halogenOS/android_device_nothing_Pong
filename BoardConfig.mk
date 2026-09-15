@@ -92,11 +92,21 @@ BOOT_KERNEL_MODULES := $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD)
 TARGET_KERNEL_EXT_MODULE_ROOT := kernel/nothing/sm8475-modules
 TARGET_KERNEL_EXT_MODULES := \
     qcom/opensource/mmrm-driver \
-    qcom/opensource/audio-kernel \
-    qcom/opensource/camera-kernel \
-    qcom/opensource/cvp-kernel \
+    qcom/opensource/synx-kernel \
+    qcom/opensource/securemsm-kernel \
+    qcom/opensource/mm-drivers/sync_fence \
+    qcom/opensource/mm-drivers/msm_ext_display \
+    qcom/opensource/datarmnet-ext/mem \
+    qcom/opensource/wlan/platform \
     qcom/opensource/dataipa/drivers/platform/msm \
+    qcom/opensource/display-drivers/msm \
     qcom/opensource/datarmnet/core \
+    qcom/opensource/camera-kernel \
+    qcom/opensource/video-driver \
+    qcom/opensource/graphics-kernel \
+    qcom/opensource/touch-drivers \
+    qcom/opensource/dsp-kernel \
+    qcom/opensource/audio-kernel \
     qcom/opensource/datarmnet-ext/aps \
     qcom/opensource/datarmnet-ext/offload \
     qcom/opensource/datarmnet-ext/shs \
@@ -104,10 +114,12 @@ TARGET_KERNEL_EXT_MODULES := \
     qcom/opensource/datarmnet-ext/perf_tether \
     qcom/opensource/datarmnet-ext/sch \
     qcom/opensource/datarmnet-ext/wlan \
-    qcom/opensource/display-drivers/msm \
-    qcom/opensource/eva-kernel \
-    qcom/opensource/video-driver \
     qcom/opensource/wlan/qcacld-3.0/.qca6490
+
+# CLO's 6.6 vendor modules carry printf format mistakes that 5.10 only warned
+# about -- 6.6 defaults CONFIG_WERROR=y. Relax that one class rather than
+# CONFIG_WERROR itself, so enum-compare and frame-larger-than stay fatal.
+TARGET_KERNEL_ADDITIONAL_FLAGS := KCFLAGS=-Wno-error=format
 
 # Media
 TARGET_SUPPORTS_OMX_SERVICE := false
