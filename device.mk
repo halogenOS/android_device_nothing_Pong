@@ -7,6 +7,13 @@
 # Add common definitions for Qualcomm
 $(call inherit-product, hardware/qcom-caf/common/common.mk)
 
+# librmnetctl: adpl and netmgrd link against it, and nothing else pulls
+# this in. They want the ioctl-based API, which is compiled out by default,
+# so ask for that too - otherwise the library only offers the newer rtrmnet_*
+# calls and the two of them have nothing to resolve against.
+$(call inherit-product, vendor/qcom/opensource/dataservices/dataservices_vendor_product.mk)
+$(call soong_config_set,rmnetctl,old_rmnet_data,true)
+
 # A/B
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/launch_with_vendor_ramdisk.mk)
 
