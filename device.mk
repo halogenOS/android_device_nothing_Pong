@@ -40,7 +40,8 @@ PRODUCT_PACKAGES += \
     android.hardware.soundtrigger@2.3-impl \
     audio.bluetooth.default \
     audio.r_submix.default \
-    audio.primary.taro \
+    audiohalservice.qti \
+    libaudiocorehal.qti \
     audio.usb.default \
     audioadsprpcd \
     libagm_compress_plugin \
@@ -53,10 +54,10 @@ PRODUCT_PACKAGES += \
     libqcomvisualizer \
     libqcomvoiceprocessing \
     libvolumelistener \
-    sound_trigger.primary.taro \
-    vendor.qti.hardware.AGMIPC@1.0-service
+    libsoundtriggerhal.qti \
+    libagmipcservice
 
-AUDIO_HAL_DIR := hardware/qcom-caf/sm8450/audio/primary-hal
+AUDIO_HAL_DIR := hardware/qcom-caf/sm8450-6.6/audio/primary-hal
 
 PRODUCT_COPY_FILES += \
     $(AUDIO_HAL_DIR)/configs/common/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
