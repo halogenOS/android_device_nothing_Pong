@@ -163,6 +163,7 @@ msm_kgsl.ko
 zram.ko
 hdcp_qseecom_dlkm.ko
 qseecom_dlkm.ko
+haptic.ko
 hardware_id.ko
 secure_state.ko
 slot_status.ko
@@ -200,6 +201,7 @@ gh_mem_notifier.ko
 qts.ko
 goodix_ts.ko
 pm8941-pwrkey.ko
+goodix_fp.ko
 i2c-msm-geni.ko
 i3c-master-msm-geni.ko
 ipclite.ko
@@ -229,6 +231,7 @@ sdhci-msm.ko
 leds-qti-flash.ko
 leds-qti-tri-led.ko
 leds-qpnp-vibrator-ldo.ko
+leds-aw20036.ko
 plh_vendor.ko
 sps_drv.ko
 qce50_dlkm.ko
