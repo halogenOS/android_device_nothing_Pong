@@ -68,6 +68,23 @@ BOARD_BOOTCONFIG := \
     androidboot.memcg=1 \
     androidboot.usbcontroller=a600000.dwc3
 
+# Bring up pstore/ramoops via module parameters rather than the reserved-memory
+# node. The node is only matched during normal device probing, so anything that
+# dies before that leaves no trace; with parameters present ramoops registers at
+# postcore_initcall instead, and PSTORE_CONSOLE then records the log continuously
+# -- surviving a hard hang, not just a panic. Address, size and type mirror
+# /reserved-memory/ramoops_region. The node reserves no dmesg records at all
+# (console and pmsg consume the full 4 MiB), so pmsg is trimmed here to make
+# room for them.
+BOARD_KERNEL_CMDLINE := \
+    ramoops.mem_address=0x85200000 \
+    ramoops.mem_size=0x400000 \
+    ramoops.mem_type=2 \
+    ramoops.console_size=0x200000 \
+    ramoops.pmsg_size=0x40000 \
+    ramoops.record_size=0x40000 \
+    ramoops.max_reason=5
+
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_PAGESIZE := 4096
