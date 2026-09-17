@@ -83,7 +83,9 @@ BOARD_KERNEL_CMDLINE := \
     ramoops.console_size=0x200000 \
     ramoops.pmsg_size=0x40000 \
     ramoops.record_size=0x40000 \
-    ramoops.max_reason=5
+    ramoops.max_reason=5 \
+    initcall_debug \
+    ignore_loglevel
 
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 BOARD_KERNEL_BASE := 0x00000000
