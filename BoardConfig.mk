@@ -68,14 +68,15 @@ BOARD_BOOTCONFIG := \
     androidboot.memcg=1 \
     androidboot.usbcontroller=a600000.dwc3
 
-# Bring up pstore/ramoops via module parameters rather than the reserved-memory
-# node. The node is only matched during normal device probing, so anything that
-# dies before that leaves no trace; with parameters present ramoops registers at
-# postcore_initcall instead, and PSTORE_CONSOLE then records the log continuously
-# -- surviving a hard hang, not just a panic. Address, size and type mirror
-# /reserved-memory/ramoops_region. The node reserves no dmesg records at all
-# (console and pmsg consume the full 4 MiB), so pmsg is trimmed here to make
-# room for them.
+# Parameters and the reserved-memory node in cape.dtsi describe the same region on
+# purpose. This pairing is the last one that produced a readable log (21 Sep);
+# removing the parameters, or adding no-map to the node, each left pstore empty.
+#
+# TEMPORARY -- 6.6 bringup debugging. Remove this block together with the
+# ramoops_region node in sm8475-devicetrees/qcom/cape.dtsi once 6.6 boots.
+# nt_kmsg is the permanent version: a kernel log on flash that survives power
+# loss and needs no reserved DRAM.
+#
 BOARD_KERNEL_CMDLINE := \
     ramoops.mem_address=0x85200000 \
     ramoops.mem_size=0x400000 \
@@ -84,7 +85,7 @@ BOARD_KERNEL_CMDLINE := \
     ramoops.pmsg_size=0x40000 \
     ramoops.record_size=0x40000 \
     ramoops.max_reason=5 \
-    initcall_debug \
+    ramoops.ecc=1 \
     ignore_loglevel
 
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
