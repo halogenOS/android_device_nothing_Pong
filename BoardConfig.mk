@@ -151,6 +151,9 @@ BOARD_USES_METADATA_PARTITION := true
 # Platform
 BOARD_USES_QCOM_HARDWARE := true
 TARGET_BOARD_PLATFORM := taro
+# Nothing's graphics blobs (Adreno, libsdm*) only work with the 5.10-era CAF
+# HALs, so keep them on the 6.6 kernel instead of the sm8450-6.6 tree.
+TARGET_KEEPS_UM_5_10_USERSPACE := true
 
 # Partitions
 BOARD_PRODUCTIMAGE_MINIMAL_PARTITION_RESERVED_SIZE := false
