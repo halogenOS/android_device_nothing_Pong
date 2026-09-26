@@ -33,7 +33,6 @@ thermal_pause.ko
 cpu_hotplug.ko
 rfkill.ko
 cfg80211.ko
-hwkm.ko
 qcom_ice.ko
 cqhci.ko
 dispcc-waipio.ko
