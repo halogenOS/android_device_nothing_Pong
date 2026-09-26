@@ -127,6 +127,7 @@ TARGET_KERNEL_EXT_MODULES := \
     qcom/opensource/touch-drivers \
     qcom/opensource/dsp-kernel \
     qcom/opensource/audio-kernel \
+    qcom/opensource/bt-kernel \
     qcom/opensource/datarmnet-ext/aps \
     qcom/opensource/datarmnet-ext/offload \
     qcom/opensource/datarmnet-ext/shs \
