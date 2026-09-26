@@ -193,6 +193,7 @@ stub_dlkm.ko
 wsa881x_dlkm.ko
 lpass_cdc_dlkm.ko
 lpass_cdc_rx_macro_dlkm.ko
+tfa98xx_dlkm.ko
 wsa883x_dlkm.ko
 wcd937x_dlkm.ko
 machine_dlkm.ko
