@@ -200,8 +200,7 @@ nb7vpq904m.ko
 atmel_mxt_ts.ko
 gh_irq_lend.ko
 gh_mem_notifier.ko
-qts.ko
-goodix_ts.ko
+goodix_core.ko
 pm8941-pwrkey.ko
 goodix_fp.ko
 i2c-msm-geni.ko
