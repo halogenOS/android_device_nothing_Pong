@@ -3,3 +3,6 @@ vendor.noth.hardware.camera.INtCamService/default        u:object_r:hal_nt_camer
 
 # Charger
 vendor.noth.hardware.charge.ICharge/default        u:object_r:hal_nt_charge_aidl_service:s0
+
+# Graphics
+mapper/qti        u:object_r:hal_graphics_mapper_service:s0
