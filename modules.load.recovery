@@ -205,7 +205,7 @@ pm8941-pwrkey.ko
 goodix_fp.ko
 i2c-msm-geni.ko
 i3c-master-msm-geni.ko
-ipclite.ko
+qcom_ipc_lite.ko
 synx-driver.ko
 qcom-pon.ko
 qti_battery_charger.ko
