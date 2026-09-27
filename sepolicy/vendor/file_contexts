@@ -18,7 +18,7 @@
 /vendor/bin/hw/custom\.hardware\.biometrics\.fingerprint\.udfps-service\.nothing      u:object_r:hal_custom_hardware_biometrics_fingerprint_udfps_default_exec:s0
 
 # Glyph
-/sys/devices/platform/soc/994000.i2c/i2c-0/0-003a/leds/led_strips(/.*)?      u:object_r:sysfs_leds:s0
+/sys/devices/platform/soc/9c0000.qcom,qupv3_0_geni_se/994000.i2c/i2c-0/0-003a/leds/led_strips(/.*)?      u:object_r:sysfs_leds:s0
 
 # NFC
 /dev/pn553     u:object_r:nfc_device:s0
