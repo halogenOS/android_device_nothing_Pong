@@ -221,4 +221,5 @@ rmnet_aps.ko
 rmnet_sch.ko
 drm_display_helper.ko
 msm_drm.ko
+msm-eva.ko
 msm_video.ko
