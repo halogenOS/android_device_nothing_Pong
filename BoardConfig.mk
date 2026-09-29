@@ -68,25 +68,10 @@ BOARD_BOOTCONFIG := \
     androidboot.memcg=1 \
     androidboot.usbcontroller=a600000.dwc3
 
-# Parameters and the reserved-memory node in cape.dtsi describe the same region on
-# purpose. This pairing is the last one that produced a readable log (21 Sep);
-# removing the parameters, or adding no-map to the node, each left pstore empty.
-#
-# TEMPORARY -- 6.6 bringup debugging. Remove this block together with the
-# ramoops_region node in sm8475-devicetrees/qcom/cape.dtsi once 6.6 boots.
-# nt_kmsg is the permanent version: a kernel log on flash that survives power
-# loss and needs no reserved DRAM.
-#
+# The 6.6 port has only ever booted with permissive device links; the strict
+# default is untested against this device tree.
 BOARD_KERNEL_CMDLINE := \
-    ramoops.mem_address=0x85200000 \
-    ramoops.mem_size=0x400000 \
-    ramoops.mem_type=2 \
-    ramoops.console_size=0x200000 \
-    ramoops.pmsg_size=0x40000 \
-    ramoops.record_size=0x40000 \
-    ramoops.max_reason=5 \
-    ramoops.ecc=1 \
-    ignore_loglevel
+    fw_devlink=permissive
 
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 BOARD_KERNEL_BASE := 0x00000000
