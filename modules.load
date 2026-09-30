@@ -123,7 +123,7 @@ nfc_i2c.ko
 qcom_ipc_lite.ko
 synx-driver.ko
 qcom-pon.ko
-qti_battery_charger.ko
+qti_battery_charger_main.ko
 qcom-spmi-temp-alarm.ko
 qcom-vadc-common.ko
 qcom-spmi-adc-tm5.ko
