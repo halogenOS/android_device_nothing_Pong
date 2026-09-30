@@ -19,7 +19,7 @@ static constexpr const char* kWlsChargingEnabledPath =
 ndk::ScopedAStatus ChargingControl::getChargingEnabled(bool* _aidl_return) {
     std::string content;
     if (!android::base::ReadFileToString(kUsbChargingEnabledPath, &content, true)) {
-        LOG(ERROR) << "Failed to read " << kUsbChargingEnabledPath;
+        PLOG(ERROR) << "Failed to read " << kUsbChargingEnabledPath;
         return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
     }
     *_aidl_return = android::base::Trim(content) == "1";
@@ -30,8 +30,8 @@ ndk::ScopedAStatus ChargingControl::setChargingEnabled(bool enabled) {
     const auto val = enabled ? "1" : "0";
     bool usbOk = android::base::WriteStringToFile(val, kUsbChargingEnabledPath, true);
     bool wlsOk = android::base::WriteStringToFile(val, kWlsChargingEnabledPath, true);
-    if (!usbOk) LOG(ERROR) << "Failed to write to " << kUsbChargingEnabledPath;
-    if (!wlsOk) LOG(ERROR) << "Failed to write to " << kWlsChargingEnabledPath;
+    if (!usbOk) PLOG(ERROR) << "Failed to write to " << kUsbChargingEnabledPath;
+    if (!wlsOk) PLOG(ERROR) << "Failed to write to " << kWlsChargingEnabledPath;
     return (usbOk || wlsOk) ? ndk::ScopedAStatus::ok()
                              : ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
 }
