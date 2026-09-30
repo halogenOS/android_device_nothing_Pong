@@ -68,11 +68,6 @@ BOARD_BOOTCONFIG := \
     androidboot.memcg=1 \
     androidboot.usbcontroller=a600000.dwc3
 
-# The 6.6 port has only ever booted with permissive device links; the strict
-# default is untested against this device tree.
-BOARD_KERNEL_CMDLINE := \
-    fw_devlink=permissive
-
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_PAGESIZE := 4096
