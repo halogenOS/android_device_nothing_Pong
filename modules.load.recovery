@@ -128,7 +128,6 @@ rq_stats.ko
 dcc_v2.ko
 qseecom_proxy.ko
 smcinvoke_dlkm.ko
-llcc_perfmon.ko
 smp2p_sleepstate.ko
 glink_pkt.ko
 glink_probe.ko
