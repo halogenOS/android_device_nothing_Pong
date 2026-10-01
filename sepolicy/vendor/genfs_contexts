@@ -25,6 +25,7 @@ genfscon sysfs /devices/platform/goodix_ts.0/gesture            u:object_r:vendo
 genfscon sysfs /devices/platform/soc/8c0000.qcom,qupv3_2_geni_se/88c000.i2c/i2c-3/3-005a/leds/aw_vibrator      u:object_r:sysfs_vibrator:s0
 
 # Wakeup
+genfscon sysfs /devices/platform/soc/1c00000.qcom,pcie/pci0000:00/0000:00:00.0/0000:01:00.0/mhi_1103_00.01.00/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/8c0000.qcom,qupv3_2_geni_se/88c000.i2c/i2c-3/3-005a/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/8c0000.qcom,qupv3_2_geni_se/894000.qcom,qup_uart/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/9c0000.qcom,qupv3_0_geni_se/994000.i2c/i2c-0/0-003a/wakeup u:object_r:sysfs_wakeup:s0
