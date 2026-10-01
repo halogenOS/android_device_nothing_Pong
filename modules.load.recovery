@@ -77,7 +77,7 @@ rtc-pm8xxx.ko
 stub-regulator.ko
 tmecom-intf.ko
 ufshcd-crypto-qti.ko
-ufs-qcom.ko
+ufs_qcom.ko
 arm_smmu.ko
 qcom_aoss.ko
 mem-offline.ko
