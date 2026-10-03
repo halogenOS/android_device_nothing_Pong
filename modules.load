@@ -38,6 +38,7 @@ adsp_sleepmon.ko
 sysmon_subsystem_stats.ko
 qsee_ipc_irq_bridge.ko
 core_hang_detect.ko
+qcom_stats.ko
 rq_stats.ko
 dcc_v2.ko
 qseecom_proxy.ko
