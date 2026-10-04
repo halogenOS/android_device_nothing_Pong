@@ -36,3 +36,4 @@ genfscon sysfs /devices/virtual/input/input4/wakeup u:object_r:sysfs_wakeup:s0
 
 # Sleep stats
 genfscon sysfs /devices/platform/soc/c3f0000.soc-sleep-stats/sleep_stats u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/c320000.sys-pm-vx/sys_pm_violators u:object_r:sysfs_batteryinfo:s0
