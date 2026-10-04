@@ -19,4 +19,9 @@
     <!-- Whether the double tap sensor reports the coordinates of the tap -->
     <bool name="doze_double_tap_reports_touch_coordinates">true</bool>
 
+    <!-- Detect the pocket with the sensor hub's pocket sensor, which reports 0 in a pocket,
+         as the stock keyguard does, so tap gestures do not wake the device there. -->
+    <string name="proximity_sensor_type" translatable="false">android.sensor.pocket_mode</string>
+    <item name="proximity_sensor_threshold" format="float" type="dimen">0.5</item>
+
 </resources>
