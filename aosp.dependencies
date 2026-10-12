@@ -20,13 +20,8 @@
       "revision":     "XOS-17.0.1"
   },
   {
-        "repository":   "android_packages_apps_ParanoidGlyph",
-        "target_path":  "packages/apps/ParanoidGlyph",
-        "revision":     "XOS-17.0"
-    },
-    {
-        "repository":   "android_packages_apps_GlyphAdapter",
-        "target_path":	"packages/apps/GlyphAdapter",
-	    "revision":	"XOS-17.0"
-    }
+      "repository":   "android_packages_apps_Glyph",
+      "target_path":  "packages/apps/Glyph",
+      "revision":     "XOS-17.0"
+  }
 ]

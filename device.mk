@@ -284,8 +284,7 @@ PRODUCT_PACKAGES += \
 
 # Glyph
 PRODUCT_PACKAGES += \
-    ParanoidGlyphPhone2 \
-    GlyphAdapter
+    GlyphPong
 
 # Partitions
 PRODUCT_PACKAGES += \
@@ -346,8 +345,7 @@ PRODUCT_COPY_FILES += \
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH) \
-    packages/apps/ParanoidGlyph \
-    packages/apps/GlyphAdapter
+    packages/apps/Glyph
 
 # Telephony
 PRODUCT_PACKAGES += \
