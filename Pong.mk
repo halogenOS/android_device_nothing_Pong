@@ -11,10 +11,7 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 # Inherit from Pong device
 $(call inherit-product, device/nothing/Pong/device.mk)
 
-# Inherit some common Lineage stuff.
-$(call inherit-product, $(CUSTOM_PRODUCT_DIR)/config/common_full_phone.mk)
-
-PRODUCT_NAME := aosp_Pong
+PRODUCT_NAME := Pong
 PRODUCT_DEVICE := Pong
 PRODUCT_MANUFACTURER := Nothing
 PRODUCT_BRAND := Nothing
@@ -24,9 +21,13 @@ PRODUCT_CHARACTERISTICS := nosdcard
 
 PRODUCT_GMS_CLIENTID_BASE := android-nothing
 
+# Every partition reports the stock firmware fingerprint, which the device
+# needs to boot again after a downgrade.
+BUILD_FINGERPRINT := Nothing/Pong/Pong:16/BQ2A.250721.001-BP2A.250605.031.A3/2606181026:user/release-keys
+BUILD_SYSTEM_FINGERPRINT := $(BUILD_FINGERPRINT)
+
 PRODUCT_BUILD_PROP_OVERRIDES += \
     BuildDesc="qssi-user 16 BQ2A.250721.001-BP2A.250605.031.A3 2606181026 release-keys" \
-    BuildFingerprint=Nothing/Pong/Pong:16/BQ2A.250721.001-BP2A.250605.031.A3/2606181026:user/release-keys \
     DeviceName=Pong \
     DeviceProduct=Pong \
     SystemDevice=Pong \
