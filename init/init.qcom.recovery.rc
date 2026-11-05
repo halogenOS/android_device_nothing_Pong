@@ -29,7 +29,7 @@ on early-init
     write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
     # First stage only loaded the vendor_boot set; load the rest like a normal
     # boot's second stage does, honouring the blocklist.
-    exec u:r:modprobe:s0 -- /system/bin/modprobe --all=/lib/modules/modules.load.recovery_late -b
+    exec u:r:modprobe:s0 -- /system/bin/modprobe -d /lib/modules --all=/lib/modules.load.recovery_late -b
 
 on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
