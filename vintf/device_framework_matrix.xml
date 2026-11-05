@@ -1,4 +1,15 @@
 <compatibility-matrix version="1.0" type="framework">
+    <!-- The GNSS service of this device is the vendor's AIDL version 1. Every
+         framework matrix from 202404 on asks for version 2 or newer, so the
+         framework has to be told that this version is what it gets here. -->
+    <hal format="aidl" optional="true">
+        <name>android.hardware.gnss</name>
+        <version>1</version>
+        <interface>
+            <name>IGnss</name>
+            <instance>default</instance>
+        </interface>
+    </hal>
     <hal format="hidl" optional="true">
         <name>vendor.goodix.hardware.biometrics.fingerprint</name>
         <transport>hwbinder</transport>
