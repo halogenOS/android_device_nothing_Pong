@@ -119,11 +119,6 @@ TARGET_KERNEL_EXT_MODULES := \
     qcom/opensource/datarmnet-ext/wlan \
     qcom/opensource/wlan/qcacld-3.0/.qca6490
 
-# CLO's 6.6 vendor modules carry printf format mistakes that 5.10 only warned
-# about -- 6.6 defaults CONFIG_WERROR=y. Relax that one class rather than
-# CONFIG_WERROR itself, so enum-compare and frame-larger-than stay fatal.
-TARGET_KERNEL_ADDITIONAL_FLAGS := KCFLAGS=-Wno-error=format
-
 # Media
 TARGET_SUPPORTS_OMX_SERVICE := false
 
