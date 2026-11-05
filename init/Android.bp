@@ -9,12 +9,22 @@ prebuilt_etc {
     vendor: true,
 }
 
+// The recovery copy is a module of its own rather than a recovery variant of
+// the odm one: a module that is both device specific and recovery available
+// has no variant left for the odm image to depend on.
 prebuilt_etc {
     name: "init.nt.hw.rc",
     src: "init.nt.hw.rc",
     sub_dir: "init",
     device_specific: true,
-    recovery_available: true,
+}
+
+prebuilt_etc {
+    name: "init.nt.hw.rc.recovery",
+    src: "init.nt.hw.rc",
+    filename: "init.nt.hw.rc",
+    sub_dir: "init",
+    recovery: true,
 }
 
 prebuilt_etc {
