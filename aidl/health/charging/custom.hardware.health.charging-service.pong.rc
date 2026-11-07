@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: The halogenOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+service vendor.charge-limit-pong /vendor/bin/hw/custom.hardware.health.charging-service.pong
+    class hal
+    user vendor_charge_limit
+    group vendor_charge_limit
