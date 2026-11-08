@@ -7,6 +7,7 @@ allow glyph_app {
   app_api_service
   audioserver_service
   mediaserver_service
+  radio_service
 }:service_manager find;
 
 allow glyph_app system_app_data_file:dir create_dir_perms;
