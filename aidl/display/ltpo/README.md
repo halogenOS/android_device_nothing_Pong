@@ -61,17 +61,23 @@ is the default.
 
 Copy `aidl/display/ltpo/` to your device tree and adapt:
 
-- **`LtpoControl.h`** — Update `kSysfsPath` to your panel's sysfs node,
-  and `kSteps[]` to your panel's supported rates and SFM indices:
-  ```cpp
-  static constexpr const char* kSysfsPath = "/sys/panel_feature/skip_frame_mode";
-  static constexpr SfmStep kSteps[] = {
-      {1, 11}, {10, 10}, {24, 9}, {30, 8}, {60, 7}, {120, 16},
-  };
+- **`src/refresh_rate.rs`** — Update the `RefreshRate` variants and `hz()`
+  to your panel's supported rates
+- **`src/skip_frame_mode.rs`** — Update `PATH` to your panel's sysfs node,
+  and `index()` to the value written for each rate:
+  ```rust
+  const PATH: &str = "/sys/panel_feature/skip_frame_mode";
+  const fn index(rate: RefreshRate) -> u8 {
+      match rate {
+          RefreshRate::Hz1 => 11,
+          // ...
+          RefreshRate::Hz120 => 16,
+      }
+  }
   ```
 
-- **`LtpoControl.cpp`** — Should work as-is unless your panel needs
-  different write semantics
+The other modules should work as-is unless your panel needs different write
+semantics.
 
 #### 2. Add to device.mk
 
@@ -116,8 +122,12 @@ declared on the device:
 | File | Purpose |
 |------|---------|
 | `Android.bp` | Build rules for `custom.hardware.display.ltpo-service.<device>` |
-| `LtpoControl.h` | HAL implementation header — panel constants and step table |
-| `LtpoControl.cpp` | HAL implementation — sysfs write logic, VRR/idle mode switching |
-| `service.cpp` | HAL service main — registers with ServiceManager |
+| `src/main.rs` | HAL service main — opens the panel and starts the binder thread pool |
+| `src/service.rs` | Binder side — registers with ServiceManager and forwards the calls |
+| `src/controller.rs` | Rate choice — touch boost, mode limits, writes only a changed rate |
+| `src/rate_mode.rs` | Reads `persist.sys.sfm.mode` |
+| `src/refresh_rate.rs` | The rates of the panel |
+| `src/skip_frame_mode.rs` | The sysfs node and the value written for each rate |
+| `src/error.rs` | The operations that can fail |
 | `custom.hardware.display.ltpo-service.<device>.rc` | init service, started/stopped via property trigger |
 | `custom.hardware.display.ltpo-service.<device>.xml` | VINTF manifest fragment |

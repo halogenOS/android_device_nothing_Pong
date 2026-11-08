@@ -1,16 +1,29 @@
-cc_binary {
-    name: "custom.hardware.display.ltpo-service.pong",
-    relative_install_path: "hw",
+rust_defaults {
+    name: "custom.hardware.display.ltpo-service.pong-defaults",
     vendor: true,
+    crate_root: "src/main.rs",
+    srcs: ["src/*.rs"],
+    rustlibs: [
+        "custom.hardware.display.ltpo-V2-rust",
+        "libandroid_logger",
+        "libbinder_rs",
+        "liblog_rust",
+        "librustutils",
+        "libthiserror",
+    ],
+}
+
+rust_binary {
+    name: "custom.hardware.display.ltpo-service.pong",
+    defaults: ["custom.hardware.display.ltpo-service.pong-defaults"],
+    relative_install_path: "hw",
     init_rc: ["custom.hardware.display.ltpo-service.pong.rc"],
     vintf_fragments: ["custom.hardware.display.ltpo-service.pong.xml"],
-    srcs: [
-        "service.cpp",
-        "LtpoControl.cpp",
-    ],
-    shared_libs: [
-        "libbase",
-        "libbinder_ndk",
-        "custom.hardware.display.ltpo-V2-ndk",
-    ],
+}
+
+rust_test {
+    name: "custom.hardware.display.ltpo-service.pong-test",
+    defaults: ["custom.hardware.display.ltpo-service.pong-defaults"],
+    test_suites: ["general-tests"],
+    auto_gen_config: true,
 }
