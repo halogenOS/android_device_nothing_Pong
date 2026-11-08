@@ -49,6 +49,9 @@ value:2916
 [AID_VENDOR_THALES_AUTHSECRET]
 value:2917
 
+[AID_VENDOR_CHARGE_LIMIT]
+value:2918
+
 [vendor/bin/hw/android.hardware.security.keymint-service.strongbox-nxp]
 mode: 0755
 user: AID_VENDOR_NXP_STRONGBOX

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: The halogenOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+type hal_custom_hardware_health_charging_default, domain;
+hal_server_domain(hal_custom_hardware_health_charging_default, hal_custom_hardware_health_charging)
+
+type hal_custom_hardware_health_charging_default_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(hal_custom_hardware_health_charging_default)
+
+binder_call(hal_custom_hardware_health_charging_default, servicemanager)
+
+# Creates the socket for power supply uevents.
+allow hal_custom_hardware_health_charging_default self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
+
+# Reads the battery level.
+r_dir_file(hal_custom_hardware_health_charging_default, vendor_sysfs_battery_supply)
+
+# Reads and writes the wired and the wireless charging switch.
+allow hal_custom_hardware_health_charging_default vendor_sysfs_charging_switch:file rw_file_perms;

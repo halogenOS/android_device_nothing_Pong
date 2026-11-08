@@ -3,7 +3,10 @@
 
 //! The operations of the HAL that can fail.
 
-use std::{io, iter, num::ParseIntError};
+use std::{
+    io, iter,
+    num::{ParseIntError, TryFromIntError},
+};
 
 /// An operation of the HAL that failed, with the error that caused it.
 #[derive(Debug, thiserror::Error)]
@@ -26,6 +29,12 @@ pub enum Error {
     /// A sysfs attribute contains text that is not a number.
     #[error("{0} contains text that is not a number")]
     ParseAttribute(&'static str, #[source] ParseIntError),
+    /// A sysfs attribute printed as `0x%x` contains a number without the `0x` prefix.
+    #[error("{0} contains a number without the 0x prefix")]
+    MissingHexPrefix(&'static str),
+    /// A sysfs attribute printed as `0x%x` contains a number above the range of the HAL.
+    #[error("{0} contains a number above the range of the HAL")]
+    HexOutOfRange(&'static str, #[source] TryFromIntError),
     /// A sysfs attribute contains a number that its driver does not define.
     #[error("{attribute} contains {value}, a number its driver does not define")]
     UnexpectedValue {

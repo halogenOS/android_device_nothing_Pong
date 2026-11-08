@@ -1,28 +1,23 @@
 // SPDX-FileCopyrightText: The halogenOS Project
 // SPDX-License-Identifier: Apache-2.0
 
-//! The level and the current of the battery, read from the battery driver.
+//! The level of the battery, read from the battery driver.
 
 use std::ops::RangeInclusive;
 
 use crate::{error::Error, sysfs::Attribute};
 
-/// The level the system shows to the user, from the battery driver.
-const CAPACITY: Attribute = Attribute::new("/sys/class/power_supply/battery/capacity");
+/// The level shown to the user, read from the battery driver.
+const CAPACITY: Attribute = Attribute::decimal("/sys/class/power_supply/battery/capacity");
 
-/// The current that the fuel gauge measures through the battery, positive while the battery
-/// discharges (`oplus_battery_get_property` and `bq27541_get_average_current` of the oplus charger
-/// driver).
-const CURRENT_NOW: Attribute = Attribute::new("/sys/class/power_supply/battery/current_now");
-
-const PERCENT: RangeInclusive<i32> = 0..=100;
+pub const PERCENT: RangeInclusive<i32> = 0..=100;
 
 /// A battery level in percent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct BatteryLevel(u8);
 
 impl BatteryLevel {
-    /// Reads the level the battery has now.
+    /// Reads the battery level from the driver.
     pub fn read() -> Result<Self, Error> {
         let value = CAPACITY.read()?;
         Self::within(PERCENT, value)
@@ -33,20 +28,13 @@ impl BatteryLevel {
     pub fn within(levels: RangeInclusive<i32>, percent: i32) -> Option<Self> {
         u8::try_from(percent).ok().filter(|_| levels.contains(&percent)).map(Self)
     }
-}
 
-/// A reading of the battery current.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BatteryCurrent(i32);
-
-impl BatteryCurrent {
-    /// Reads the latest current of the fuel gauge.
-    pub fn read() -> Result<Self, Error> {
-        CURRENT_NOW.read().map(Self)
+    pub const fn percent(self) -> u8 {
+        self.0
     }
 
-    /// Whether the battery powers the phone.
-    pub fn discharges(self) -> bool {
-        self.0 > 0
+    /// Returns the level `points` percent below this one, or 0.
+    pub const fn lowered_by(self, points: u8) -> Self {
+        Self(self.0.saturating_sub(points))
     }
 }

@@ -217,9 +217,9 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.keystore.app_attest_key.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.keystore.app_attest_key.xml \
     frameworks/native/data/etc/android.software.device_id_attestation.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.device_id_attestation.xml
 
-# Lineage Health
+# Charge limit
 PRODUCT_PACKAGES += \
-    vendor.lineage.health-service.pong
+    custom.hardware.health.charging-service.pong
 
 # Media
 PRODUCT_COPY_FILES += \

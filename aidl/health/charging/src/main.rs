@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: The halogenOS Project
 // SPDX-License-Identifier: Apache-2.0
 
-//! Charge limit HAL of the sm8150 phones. It limits the battery to the target that the system
-//! publishes. Above the target, the phone runs on battery while the charger is plugged in with
-//! its input suspended. At the target, the charger powers the phone without charging. Below the
-//! target, the charger charges the battery.
+//! Charge limit HAL for the Nothing Phone (2). It limits the battery to the target published by
+//! the system. At the target, charging stops: a wired charger powers the phone without charging,
+//! and the wireless charger is disconnected. Below the recharge margin under the target, charging
+//! starts again.
 
 #![forbid(unsafe_code)]
 #![deny(clippy::all, clippy::pedantic, unused_results, clippy::let_underscore_must_use)]
