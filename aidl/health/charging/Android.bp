@@ -8,18 +8,7 @@ rust_defaults {
     vendor: true,
     crate_root: "src/main.rs",
     srcs: ["src/*.rs"],
-    rustlibs: [
-        "custom.hardware.health.charging-V1-rust",
-        "libandroid_logger",
-        "libbinder_rs",
-        "libkobject_uevent",
-        "liblibc",
-        "liblog_rust",
-        "libnetlink_sys",
-        "libsignal_hook",
-        "libthiserror",
-        "libtokio",
-    ],
+    rustlibs: ["libcharge_limit_hal"],
 }
 
 rust_binary {
@@ -27,7 +16,7 @@ rust_binary {
     defaults: ["custom.hardware.health.charging-service.pong-defaults"],
     relative_install_path: "hw",
     init_rc: ["custom.hardware.health.charging-service.pong.rc"],
-    vintf_fragments: ["custom.hardware.health.charging-service.pong.xml"],
+    vintf_fragment_modules: ["custom.hardware.health.charging-service.xml"],
 }
 
 rust_test {
