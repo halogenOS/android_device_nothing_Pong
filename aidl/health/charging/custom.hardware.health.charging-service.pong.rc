@@ -5,3 +5,14 @@ service vendor.charge-limit-pong /vendor/bin/hw/custom.hardware.health.charging-
     class hal
     user vendor_charge_limit
     group vendor_charge_limit
+    disabled
+
+# The HAL starts once it may write the charging switches. The driver creates them for root when the
+# charger firmware has started, and the kernel sends the uevent of their class before the switches
+# exist, so a ueventd rule can miss them.
+on property:sys.boot_completed=1
+    chown system vendor_charge_limit /sys/class/qcom-battery/usb_charger_en
+    chmod 0660 /sys/class/qcom-battery/usb_charger_en
+    chown system vendor_charge_limit /sys/class/qcom-battery/wls_en
+    chmod 0660 /sys/class/qcom-battery/wls_en
+    start vendor.charge-limit-pong

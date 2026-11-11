@@ -202,11 +202,7 @@ on property:sys.boot_completed=1
 
 on property:sys.boot_completed=1
     # Charge
-    chown system vendor_charge_limit /sys/class/qcom-battery/wls_en
-    chmod 0660 /sys/class/qcom-battery/wls_en
     chown system system /sys/class/qcom-battery/nt_chg_data
-    chown system vendor_charge_limit /sys/class/qcom-battery/usb_charger_en
-    chmod 0660 /sys/class/qcom-battery/usb_charger_en
     chown system system /sys/class/qcom-battery/slowcharge_en
     chmod 0666 /sys/class/qcom-battery/slowcharge_en
     chown system system /sys/class/qcom-battery/charge_pump_enable
