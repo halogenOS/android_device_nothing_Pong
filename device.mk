@@ -423,6 +423,9 @@ DEVICE_FRAMEWORK_MANIFEST_FILE += device/nothing/Pong/vintf/framework_manifest.x
 DEVICE_MATRIX_FILE := hardware/qcom-caf/common/compatibility_matrix.xml
 DEVICE_MANIFEST_FILE := $(LOCAL_PATH)/vintf/manifest_cape.xml
 
+PRODUCT_PACKAGES += \
+    framework_compatibility_matrix.kernel_6.6
+
 
 # WiFi
 PRODUCT_PACKAGES += \
