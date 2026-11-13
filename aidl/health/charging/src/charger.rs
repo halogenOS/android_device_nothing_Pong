@@ -6,7 +6,10 @@
 
 use std::fs;
 
-use charge_limit_hal::{sysfs::WriteOnlySwitch, ChargeMode, Charger, Error, SetReason};
+use charge_limit_hal::{
+    sysfs::{Attribute, WriteOnlySwitch},
+    AppliedMode, ChargeMode, Charger, Error, SetReason,
+};
 
 /// The charger of the phone. With both switches off, a wired charger powers the phone without
 /// charging the battery. The wireless charger is disconnected, so the phone runs on battery.
@@ -18,6 +21,9 @@ pub(crate) struct PongCharger {
     wired: ForgettableSwitch,
     wireless: ForgettableSwitch,
     battery: BatteryStatus,
+    /// Not 0 while a wired charger powers the phone. The switch of the wired charger stops the
+    /// charging of the battery, not the input.
+    wired_online: Attribute,
 }
 
 impl PongCharger {
@@ -26,7 +32,18 @@ impl PongCharger {
             wired: ForgettableSwitch::new("/sys/class/qcom-battery/usb_charger_en"),
             wireless: ForgettableSwitch::new("/sys/class/qcom-battery/wls_en"),
             battery: BatteryStatus("/sys/class/power_supply/battery/status"),
+            wired_online: Attribute::new("/sys/class/power_supply/usb/online"),
         }
+    }
+
+    /// What the phone does with both switches off: a wired charger holds the battery. Otherwise
+    /// the phone runs on battery, and a pad goes undetected once its link is cut.
+    fn applied_without_charging(&self) -> Result<AppliedMode, Error> {
+        Ok(if self.wired_online.read()? == 0 {
+            AppliedMode::Drain { charger_present: false }
+        } else {
+            AppliedMode::Hold
+        })
     }
 
     /// Turns both switches off. A battery that charges shows that a switch is on, whatever the HAL
@@ -54,10 +71,13 @@ impl PongCharger {
 impl Charger for PongCharger {
     /// Sets the charger to `mode` the same way for every reason: the status of the battery shows
     /// whether a switch has to be written again.
-    fn set(&mut self, mode: ChargeMode, _reason: &SetReason) -> Result<(), Error> {
+    fn set(&mut self, mode: ChargeMode, _reason: &SetReason) -> Result<AppliedMode, Error> {
         match mode {
-            ChargeMode::Charge => self.set_both_switches(true),
-            ChargeMode::Hold | ChargeMode::Drain => self.stop_charging(),
+            ChargeMode::Charge => self.set_both_switches(true).map(|()| AppliedMode::Charge),
+            ChargeMode::Hold | ChargeMode::Drain => {
+                self.stop_charging()?;
+                self.applied_without_charging()
+            }
         }
     }
 }
@@ -106,8 +126,11 @@ impl BatteryStatus {
 mod tests {
     use std::{env, fs, path::PathBuf, process};
 
+    use charge_limit_hal::sysfs::Attribute;
+
     use super::{
-        BatteryStatus, ChargeMode, Charger, Error, ForgettableSwitch, PongCharger, SetReason,
+        AppliedMode, BatteryStatus, ChargeMode, Charger, Error, ForgettableSwitch, PongCharger,
+        SetReason,
     };
 
     /// The text in the file of a switch that the charger has not written.
@@ -119,6 +142,12 @@ mod tests {
     /// The text printed by the kernel for a battery that powers the phone.
     const DISCHARGING: &str = "Discharging\n";
 
+    /// The text printed by the kernel for a wired charger that powers the phone.
+    const WIRED_ONLINE: &str = "1\n";
+
+    /// The text printed by the kernel without a wired charger.
+    const WIRED_OFFLINE: &str = "0\n";
+
     /// Files in place of the nodes of the charger, in a directory named after the test. The
     /// directory is removed when the fixture is dropped.
     struct Nodes {
@@ -126,11 +155,12 @@ mod tests {
         wired: &'static str,
         wireless: &'static str,
         battery_status: &'static str,
+        wired_online: &'static str,
     }
 
     impl Nodes {
-        /// The nodes of a phone whose battery has the status `status`, with two switches that the
-        /// charger has not written.
+        /// The nodes of a phone whose battery has the status `status`, on a wired charger, with
+        /// two switches that the charger has not written.
         fn new(test: &str, status: &str) -> Self {
             let directory = env::temp_dir().join(format!("{test}-{}", process::id()));
             fs::create_dir(&directory).unwrap();
@@ -143,6 +173,7 @@ mod tests {
                 wired: node("usb_charger_en", UNWRITTEN),
                 wireless: node("wls_en", UNWRITTEN),
                 battery_status: node("status", status),
+                wired_online: node("online", WIRED_ONLINE),
                 directory,
             }
         }
@@ -152,6 +183,7 @@ mod tests {
                 wired: ForgettableSwitch::new(self.wired),
                 wireless: ForgettableSwitch::new(self.wireless),
                 battery: BatteryStatus(self.battery_status),
+                wired_online: Attribute::new(self.wired_online),
             }
         }
 
@@ -187,13 +219,18 @@ mod tests {
         }
     }
 
+    /// Sets `mode` for a test that checks the writes to the switches.
+    fn set_switches(charger: &mut PongCharger, mode: ChargeMode, reason: &SetReason) {
+        let _checked_by_its_own_test = charger.set(mode, reason).unwrap();
+    }
+
     #[test]
     fn the_first_mode_after_a_start_is_written_to_both_switches() {
         for (mode, on) in
             [(ChargeMode::Charge, true), (ChargeMode::Hold, false), (ChargeMode::Drain, false)]
         {
             let nodes = Nodes::new(&format!("first-{mode:?}"), CHARGING);
-            nodes.charger().set(mode, &SetReason::Target).unwrap();
+            set_switches(&mut nodes.charger(), mode, &SetReason::Target);
             assert_eq!(nodes.take_written(), [Some(on), Some(on)], "{mode:?}");
         }
     }
@@ -202,17 +239,17 @@ mod tests {
     fn a_state_is_written_once_until_the_other_state_is_set() {
         let nodes = Nodes::new("written-once", DISCHARGING);
         let mut charger = nodes.charger();
-        charger.set(ChargeMode::Hold, &SetReason::Target).unwrap();
+        set_switches(&mut charger, ChargeMode::Hold, &SetReason::Target);
         assert_eq!(nodes.take_written(), [Some(false), Some(false)]);
 
-        charger.set(ChargeMode::Hold, &SetReason::Target).unwrap();
-        charger.set(ChargeMode::Drain, &SetReason::Target).unwrap();
+        set_switches(&mut charger, ChargeMode::Hold, &SetReason::Target);
+        set_switches(&mut charger, ChargeMode::Drain, &SetReason::Target);
         assert_eq!(nodes.take_written(), [None, None]);
 
-        charger.set(ChargeMode::Charge, &SetReason::Target).unwrap();
+        set_switches(&mut charger, ChargeMode::Charge, &SetReason::Target);
         assert_eq!(nodes.take_written(), [Some(true), Some(true)]);
 
-        charger.set(ChargeMode::Charge, &SetReason::Target).unwrap();
+        set_switches(&mut charger, ChargeMode::Charge, &SetReason::Target);
         assert_eq!(nodes.take_written(), [None, None]);
     }
 
@@ -220,16 +257,16 @@ mod tests {
     fn both_switches_are_turned_off_again_while_the_battery_charges() {
         let nodes = Nodes::new("charges-on", DISCHARGING);
         let mut charger = nodes.charger();
-        charger.set(ChargeMode::Hold, &SetReason::Target).unwrap();
+        set_switches(&mut charger, ChargeMode::Hold, &SetReason::Target);
         assert_eq!(nodes.take_written(), [Some(false), Some(false)]);
 
         let battery_changed = SetReason::PowerSupply("battery".to_owned());
         fs::write(nodes.battery_status, CHARGING).unwrap();
-        charger.set(ChargeMode::Hold, &battery_changed).unwrap();
+        set_switches(&mut charger, ChargeMode::Hold, &battery_changed);
         assert_eq!(nodes.take_written(), [Some(false), Some(false)]);
 
         fs::write(nodes.battery_status, DISCHARGING).unwrap();
-        charger.set(ChargeMode::Hold, &battery_changed).unwrap();
+        set_switches(&mut charger, ChargeMode::Hold, &battery_changed);
         assert_eq!(nodes.take_written(), [None, None]);
     }
 
@@ -247,8 +284,47 @@ mod tests {
         nodes.repair_wired_switch();
         assert_eq!(nodes.take_written(), [None, Some(false)]);
 
-        charger.set(ChargeMode::Hold, &SetReason::Target).unwrap();
+        set_switches(&mut charger, ChargeMode::Hold, &SetReason::Target);
         assert_eq!(nodes.take_written(), [Some(false), None]);
+    }
+
+    #[test]
+    fn the_applied_mode_follows_the_input_that_powers_the_phone() {
+        let nodes = Nodes::new("applied-mode", DISCHARGING);
+        let mut charger = nodes.charger();
+        for (online, mode, applied) in [
+            (WIRED_ONLINE, ChargeMode::Charge, AppliedMode::Charge),
+            (WIRED_ONLINE, ChargeMode::Hold, AppliedMode::Hold),
+            (WIRED_ONLINE, ChargeMode::Drain, AppliedMode::Hold),
+            (WIRED_OFFLINE, ChargeMode::Charge, AppliedMode::Charge),
+            (WIRED_OFFLINE, ChargeMode::Hold, AppliedMode::Drain { charger_present: false }),
+            (WIRED_OFFLINE, ChargeMode::Drain, AppliedMode::Drain { charger_present: false }),
+        ] {
+            fs::write(nodes.wired_online, online).unwrap();
+            assert_eq!(
+                charger.set(mode, &SetReason::Target).unwrap(),
+                applied,
+                "{mode:?} with usb/online {online:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_unreadable_wired_input_fails_only_the_modes_that_stop_charging() {
+        let nodes = Nodes::new("unreadable-online", DISCHARGING);
+        let mut charger = nodes.charger();
+        fs::remove_file(nodes.wired_online).unwrap();
+        let failed = charger.set(ChargeMode::Hold, &SetReason::Target);
+        assert!(
+            matches!(failed, Err(Error::ReadAttribute(path, _)) if path == nodes.wired_online),
+            "{failed:?}"
+        );
+        assert_eq!(nodes.take_written(), [Some(false), Some(false)]);
+
+        assert_eq!(
+            charger.set(ChargeMode::Charge, &SetReason::Target).unwrap(),
+            AppliedMode::Charge
+        );
     }
 
     #[test]
@@ -263,7 +339,7 @@ mod tests {
         );
         assert_eq!(nodes.take_written(), [Some(false), Some(false)]);
 
-        charger.set(ChargeMode::Charge, &SetReason::Target).unwrap();
+        set_switches(&mut charger, ChargeMode::Charge, &SetReason::Target);
         assert_eq!(nodes.take_written(), [Some(true), Some(true)]);
     }
 }
