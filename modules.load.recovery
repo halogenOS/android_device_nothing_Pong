@@ -21,6 +21,7 @@ icc-bcm-voter.ko
 socinfo.ko
 icc-rpmh.ko
 qcom-ipcc.ko
+qcom_ipc_logging.ko
 qcom-pdc.ko
 qcom_tsens.ko
 rpmh-regulator.ko
@@ -134,6 +135,7 @@ smp2p_sleepstate.ko
 glink_pkt.ko
 glink_probe.ko
 qti_pmic_glink.ko
+charger-ulog-glink.ko
 altmode-glink.ko
 pmic-pon-log.ko
 msm_performance.ko

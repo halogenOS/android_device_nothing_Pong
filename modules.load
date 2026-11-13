@@ -48,6 +48,7 @@ sensors_ssc.ko
 glink_pkt.ko
 glink_probe.ko
 qti_pmic_glink.ko
+charger-ulog-glink.ko
 altmode-glink.ko
 pmic-pon-log.ko
 msm_performance.ko
