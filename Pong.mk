@@ -23,11 +23,11 @@ PRODUCT_GMS_CLIENTID_BASE := android-nothing
 
 # Every partition reports the stock firmware fingerprint, which the device
 # needs to boot again after a downgrade.
-BUILD_FINGERPRINT := Nothing/Pong/Pong:16/BQ2A.250721.001-BP2A.250605.031.A3/2606181026:user/release-keys
+BUILD_FINGERPRINT := Nothing/Pong/Pong:16/BQ2A.250721.001-BP2A.250605.031.A3/2610141615:user/release-keys
 BUILD_SYSTEM_FINGERPRINT := $(BUILD_FINGERPRINT)
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildDesc="qssi-user 16 BQ2A.250721.001-BP2A.250605.031.A3 2606181026 release-keys" \
+    BuildDesc="qssi-user 16 BQ2A.250721.001-BP2A.250605.031.A3 2610141615 release-keys" \
     DeviceName=Pong \
     DeviceProduct=Pong \
     SystemDevice=Pong \
