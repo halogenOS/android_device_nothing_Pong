@@ -8,7 +8,11 @@ rust_defaults {
     vendor: true,
     crate_root: "src/main.rs",
     srcs: ["src/*.rs"],
-    rustlibs: ["libcharge_limit_hal"],
+    rustlibs: [
+        "libcharge_limit_hal",
+        "liblibc",
+        "liblog_rust",
+    ],
 }
 
 rust_binary {

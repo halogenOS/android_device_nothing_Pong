@@ -1,6 +1,8 @@
 # Charger
 type vendor_proc_charger, fs_type, proc_type;
 type vendor_sysfs_charging_switch, fs_type, sysfs_type;
+type vendor_sysfs_wired_charging_switch, fs_type, sysfs_type;
+type vendor_sysfs_wireless_receiver, fs_type, sysfs_type;
 
 # Display
 type vendor_sysfs_sfm, fs_type, sysfs_type;

@@ -7,6 +7,7 @@
 #![deny(clippy::all, clippy::pedantic, unused_results, clippy::let_underscore_must_use)]
 
 mod charger;
+mod receiver;
 
 use std::process::ExitCode;
 
