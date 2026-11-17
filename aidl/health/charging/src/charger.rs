@@ -89,7 +89,7 @@ fn may_follow_a_new_pad(reason: &SetReason) -> bool {
     match reason {
         SetReason::PowerSupply(name) => name == WIRELESS_SUPPLY,
         SetReason::UnknownPowerSupply => true,
-        SetReason::Target => false,
+        SetReason::Target | SetReason::AskedToSetAgain => false,
     }
 }
 
