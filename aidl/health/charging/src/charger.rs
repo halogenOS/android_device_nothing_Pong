@@ -4,7 +4,7 @@
 //! The charger of the phone: the wired charging switch of the `qcom-battery` class, the output of
 //! the wireless receiver, and the status of the battery, which shows whether the battery charges.
 
-use std::fs;
+use std::{fs, time::Duration};
 
 use charge_limit_hal::{
     sysfs::{Attribute, WriteOnlySwitch},
@@ -47,6 +47,12 @@ impl PongCharger {
 /// The name of the power supply of the wireless input in the driver. Its uevent comes when a pad
 /// starts to power the receiver, with the output on.
 const WIRELESS_SUPPLY: &str = "wireless";
+
+/// How often the HAL checks that the phone still lies on the pad while the output of the receiver
+/// is off. Taking the phone off the pad then sends no uevent and no firmware event. Only a read of
+/// the receiver that the firmware refuses shows it. The product choice is that the shield on the
+/// battery icon goes away within this time after the phone is lifted.
+const ON_PAD_CHECK_INTERVAL: Duration = Duration::from_secs(5);
 
 impl<P: RegisterPort> PongCharger<P> {
     /// Turns the wired switch and the wireless output on.
@@ -101,6 +107,13 @@ impl<P: RegisterPort> Charger for PongCharger<P> {
             ChargeMode::Charge => self.charge(),
             ChargeMode::Hold | ChargeMode::Drain => self.stop_charging(reason),
         }
+    }
+
+    /// While a pad powers the receiver with its output off, asks to be set again, since each set
+    /// reads whether the pad still powers the receiver.
+    fn interval_to_set_again(&self, applied: AppliedMode) -> Option<Duration> {
+        matches!(applied, AppliedMode::Drain { charger_present: true })
+            .then_some(ON_PAD_CHECK_INTERVAL)
     }
 }
 
@@ -376,6 +389,21 @@ mod tests {
 
         set_inputs(&mut charger, ChargeMode::Hold, &wireless_changed());
         assert_eq!(nodes.take_written(), [None, Some(false)]);
+    }
+
+    #[test]
+    fn a_phone_taken_off_the_pad_is_seen_at_the_next_set_it_asked_for() {
+        let nodes = Nodes::new("pad-lifted", DISCHARGING);
+        fs::write(nodes.wired_online, WIRED_OFFLINE).unwrap();
+        let mut charger = nodes.charger();
+        let on_pad = charger.set(ChargeMode::Drain, &SetReason::Target).unwrap();
+        assert_eq!(on_pad, AppliedMode::Drain { charger_present: true });
+        assert!(charger.interval_to_set_again(on_pad).is_some());
+
+        nodes.receiver.set_powered(false);
+        let lifted = charger.set(ChargeMode::Drain, &SetReason::AskedToSetAgain).unwrap();
+        assert_eq!(lifted, AppliedMode::Drain { charger_present: false });
+        assert!(charger.interval_to_set_again(lifted).is_none());
     }
 
     #[test]
