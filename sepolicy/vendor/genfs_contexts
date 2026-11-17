@@ -17,6 +17,9 @@ genfscon sysfs /panel_feature/skip_frame_mode u:object_r:vendor_sysfs_sfm:s0
 # Fingerprint
 genfscon sysfs /devices/platform/soc/soc:qcom,dsi-display-primary/force_fod_ui     u:object_r:vendor_sysfs_fingerprint:s0
 
+# Firmware
+genfscon sysfs /module/firmware_class/parameters/path   u:object_r:vendor_sysfs_firmware_class_path:s0
+
 # Gestures
 genfscon sysfs /devices/platform/goodix_ts.0/fp_state           u:object_r:vendor_sysfs_sensors:s0
 genfscon sysfs /devices/platform/goodix_ts.0/single_tap         u:object_r:vendor_sysfs_sensors:s0

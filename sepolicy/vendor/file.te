@@ -10,5 +10,8 @@ type vendor_sysfs_sfm, fs_type, sysfs_type;
 # Fingerprint
 type vendor_persist_goodix_file, file_type;
 
+# Firmware
+type vendor_sysfs_firmware_class_path, fs_type, sysfs_type;
+
 # Wireless
 type vendor_sysfs_wireless, fs_type, sysfs_type;

@@ -26,7 +26,6 @@
 #
 
 on early-init
-    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
     # First stage only loaded the vendor_boot set; load the rest like a normal
     # boot's second stage does, honouring the blocklist.
     exec u:r:modprobe:s0 -- /system/bin/modprobe -d /lib/modules --all=/lib/modules.load.recovery_late -b
@@ -49,6 +48,8 @@ on property:ro.boot.usbcontroller=*
     wait /sys/class/udc/${ro.boot.usbcontroller} 1
 
 on property:dev.mnt.blk.firmware=*
+    # The kernel loads the ADSP firmware from the modem partition itself
+    write /sys/module/firmware_class/parameters/path /firmware/image
     write /sys/kernel/boot_adsp/boot 1
     wait /sys/class/power_supply/battery
 

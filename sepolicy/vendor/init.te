@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: The halogenOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+# The recovery points the kernel at the firmware on the modem partition
+allow init vendor_sysfs_firmware_class_path:file w_file_perms;
