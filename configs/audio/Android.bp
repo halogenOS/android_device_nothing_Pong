@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: The halogenOS Project
+// SPDX-License-Identifier: Apache-2.0
+
+// The licenses of audio_policy_configuration.xml, which device.mk copies. It is the audio policy file
+// of configs/common in the audio HAL of Qualcomm for sm8450, the same bytes as the stock firmware
+// has, with the include of the Bluetooth audio HAL added. Its header has the Apache-2.0 notice of
+// AOSP and a Not a Contribution line of The Linux Foundation.
+package {
+    default_applicable_licenses: [
+        "device_nothing_Pong_license",
+        "device_nothing_Pong_not_a_contribution_license",
+    ],
+}

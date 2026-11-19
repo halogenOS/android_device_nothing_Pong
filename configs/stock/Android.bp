@@ -1,0 +1,128 @@
+// SPDX-FileCopyrightText: The halogenOS Project
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["device_nothing_Pong_unfree_license"],
+}
+
+// The files below are files of the stock firmware Pong-firmware, some of them with our edits.
+// fetch-public-sources places each file from its stock copy, applying the delta file of our edit
+// where one is named; its write-deltas command writes the delta files again after an edit.
+
+public_source_file {
+    src: "audio_effects.xml",
+    from: "Pong-firmware",
+    path: "vendor/etc/audio/sku_cape/audio_effects.xml",
+    sha256: "9ee2fff86fd4b066065e313f0bbd8d20bf06ce424afa4fc161aacef4d8bd8aaa",
+    size: 8046,
+    delta: "audio_effects.xml.delta.json",
+}
+
+public_source_file {
+    src: "audio_policy_volumes.xml",
+    from: "Pong-firmware",
+    path: "vendor/etc/audio_policy_volumes.xml",
+    sha256: "6732440a6237e80159e71cd4b861d94b9aed6908070a43786f9e216bfbb3f2c7",
+    size: 13561,
+}
+
+public_source_file {
+    src: "default_volume_tables.xml",
+    from: "Pong-firmware",
+    path: "vendor/etc/default_volume_tables.xml",
+    sha256: "700b3e3979801bc09875e948bfae489d4c488e8b17911e8dcc2eebbfd17bb4ec",
+    size: 5133,
+}
+
+public_source_file {
+    src: "mixer_paths_waipio_qrd.xml",
+    from: "Pong-firmware",
+    path: "vendor/etc/audio/sku_cape/mixer_paths_waipio_qrd.xml",
+    sha256: "457a9d8aa50774be88c7e618f137046a69e680b8fabb90ba3c810a1e399b60a7",
+    size: 121372,
+}
+
+public_source_file {
+    src: "resourcemanager_waipio_qrd.xml",
+    from: "Pong-firmware",
+    path: "vendor/etc/audio/sku_cape/resourcemanager_waipio_qrd.xml",
+    sha256: "90fdd0a208b83a172973cc949bad18ee5efe111558c1154f651378e6438076a3",
+    size: 61335,
+    delta: "resourcemanager_waipio_qrd.xml.delta.json",
+}
+
+public_source_file {
+    src: "usecaseKvManager.xml",
+    from: "Pong-firmware",
+    path: "vendor/etc/usecaseKvManager.xml",
+    sha256: "90bd9673649c63da6919ace6e0d51f43055c1bd35cb33a4a570865bd39935b12",
+    size: 66797,
+}
+
+public_source_file {
+    src: "interface.json",
+    from: "Pong-firmware",
+    path: "vendor/etc/dirac/interface.json",
+    sha256: "6959c4c1ac5f29503f4f9a08a05973d6a30086e986e3901d085dd386af04e79f",
+    size: 7014,
+    delta: "interface.json.delta.json",
+}
+
+public_source_file {
+    src: "displayconfig.xml",
+    from: "Pong-firmware",
+    path: "vendor/etc/displayconfig/display_id_4630946639017191809.xml",
+    sha256: "3a66d95c7a82900920c400af0b20c97054ec4c4da6916436ff93c539cfea1870",
+    size: 2422,
+    delta: "displayconfig.xml.delta.json",
+}
+
+public_source_file {
+    src: "gps.conf",
+    from: "Pong-firmware",
+    path: "vendor/etc/gps.conf",
+    sha256: "503a1681043d9e8f464faa516c109da0762433ea9a64b8aa5247ec4b172be778",
+    size: 13546,
+    delta: "gps.conf.delta.json",
+}
+
+public_source_file {
+    src: "video_system_specs.json",
+    from: "Pong-firmware",
+    path: "vendor/etc/media_cape/video_system_specs.json",
+    sha256: "6d99ac15e441f8902a6e66229ea1a22689df9297cf53693b3629412f01ca041d",
+    size: 10716,
+    delta: "video_system_specs.json.delta.json",
+}
+
+public_source_file {
+    src: "build_CAPE.prop",
+    from: "Pong-firmware",
+    path: "odm/etc/build_CAPE.prop",
+    sha256: "b2e4fd7077870c397cc8259bc541b557ade5dc23c391dfe362fbc4a81ec7b370",
+    size: 254,
+}
+
+public_source_file {
+    src: "build_EEA.prop",
+    from: "Pong-firmware",
+    path: "odm/etc/build_EEA.prop",
+    sha256: "b0663f6b33960670131c79c43045295a71a7b21c59109612439b81ef305f2ea1",
+    size: 250,
+}
+
+public_source_file {
+    src: "build_IND.prop",
+    from: "Pong-firmware",
+    path: "odm/etc/build_IND.prop",
+    sha256: "7095cb9afe7ea1e1feb9da9b148ae55567d898e6fee07c70322d6843431b133a",
+    size: 278,
+}
+
+public_source_file {
+    src: "build_ROW.prop",
+    from: "Pong-firmware",
+    path: "odm/etc/build_ROW.prop",
+    sha256: "6cce1f7537437387e0e500331bd9e70d73fc9a65bc5062f5d31a9025980846de",
+    size: 25,
+}

@@ -1,26 +1,49 @@
 // SPDX-FileCopyrightText: The halogenOS Project
 // SPDX-License-Identifier: Apache-2.0
 
-// The files in this directory come from the stock firmware of the phone, or contain text copied
-// from it, and have no free license. This package lists no license, so they have none until they
-// get a public source.
-package {}
+package {
+    default_applicable_licenses: ["device_nothing_Pong_unfree_license"],
+}
+
+// The files of these modules are files of the stock firmware Pong-firmware, most of them with our
+// edits. fetch-public-sources places each file from its stock copy, applying the delta file of our
+// edit where one is named; its write-deltas command writes the delta files again after an edit.
 
 prebuilt_etc {
     name: "init.target.rc",
     src: "init.target.rc",
     sub_dir: "init/hw",
     vendor: true,
+    public_source: {
+        from: "Pong-firmware",
+        path: "vendor/etc/init/hw/init.target.rc",
+        sha256: "c7caea01b15d9748d232d39608ba7ec8889f02e87a306bb33f498f20e965a7bc",
+        size: 20956,
+        delta: "init.target.rc.delta.json",
+    },
 }
 
 sh_binary {
     name: "init.kernel.post_boot.sh",
     src: "init.kernel.post_boot.sh",
     vendor: true,
+    public_source: {
+        from: "Pong-firmware",
+        path: "vendor/bin/init.kernel.post_boot.sh",
+        sha256: "5546f57f3c47a0e53dc2822b3fcb348f853485809ae1f4c16170652a41b86d14",
+        size: 6533,
+        delta: "init.kernel.post_boot.sh.delta.json",
+    },
 }
 
 sh_binary {
     name: "init.qcom.sh",
     src: "init.qcom.sh",
     vendor: true,
+    public_source: {
+        from: "Pong-firmware",
+        path: "vendor/bin/init.qcom.sh",
+        sha256: "3d394382dfe07e9c82973297c7f3611c4fc5d3001c37488e8e7be6b070908245",
+        size: 17426,
+    },
 }

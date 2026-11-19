@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: The halogenOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+# fetch-public-sources places these files from their public source and the delta files of our
+# edits, as Android.bp declares.
+/audio_effects.xml
+/audio_policy_volumes.xml
+/build_CAPE.prop
+/build_EEA.prop
+/build_IND.prop
+/build_ROW.prop
+/default_volume_tables.xml
+/displayconfig.xml
+/gps.conf
+/interface.json
+/mixer_paths_waipio_qrd.xml
+/resourcemanager_waipio_qrd.xml
+/usecaseKvManager.xml
+/video_system_specs.json
