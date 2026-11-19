@@ -14,6 +14,10 @@
  * limitations under the License.
  */
 
+package {
+    default_applicable_licenses: ["device_nothing_Pong_license"],
+}
+
 runtime_resource_overlay {
     name: "PongCorporateControlSatisfierRes",
     product_specific: true,

@@ -1,3 +1,7 @@
+package {
+    default_applicable_licenses: ["device_nothing_Pong_license"],
+}
+
 cc_binary {
     name: "android.hardware.vibrator.service.pong",
     vendor: true,

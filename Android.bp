@@ -9,8 +9,37 @@ soong_namespace {
     ],
 }
 
+// PRODUCT_COPY_FILES gives a copied file the licenses of the closest package above it, so a
+// directory contains only files with the licenses of its package. The copied files without a
+// package of their own, in configs and sku, come from the stock firmware and have no free
+// license. This package lists no license, so they have none until they get a public source.
+package {}
+
+license {
+    name: "device_nothing_Pong_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
+    license_text: [":Apache-2.0-License-Text"],
+}
+
+// The licenses of the files from Qualcomm and The Linux Foundation in init.
+license {
+    name: "device_nothing_Pong_bsd_3_clause_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-BSD-3-Clause"],
+    license_text: ["LICENSE_BSD-3-Clause"],
+}
+
+license {
+    name: "device_nothing_Pong_bsd_3_clause_clear_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-BSD-3-Clause-Clear"],
+    license_text: ["LICENSE_BSD-3-Clause-Clear"],
+}
+
 install_symlink {
     name: "firmware_wlanmdsp.otaupdate_symlink",
+    licenses: ["device_nothing_Pong_license"],
     vendor: true,
     installed_location: "firmware/wlanmdsp.otaupdate",
     symlink_target: "/data/vendor/firmware/wlanmdsp.mbn",
@@ -18,6 +47,7 @@ install_symlink {
 
 install_symlink {
     name: "firmware_wlan_mac.bin_symlink",
+    licenses: ["device_nothing_Pong_license"],
     vendor: true,
     installed_location: "firmware/wlan/qca_cld/qca6490/wlan_mac.bin",
     symlink_target: "/mnt/vendor/persist/qca6490/wlan_mac.bin",
@@ -25,6 +55,7 @@ install_symlink {
 
 install_symlink {
     name: "firmware_WCNSS_qcom_cfg.ini_symlink",
+    licenses: ["device_nothing_Pong_license"],
     vendor: true,
     installed_location: "firmware/wlan/qca_cld/qca6490/WCNSS_qcom_cfg.ini",
     symlink_target: "/vendor/etc/wifi/qca6490/WCNSS_qcom_cfg.ini",

@@ -89,7 +89,7 @@ BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/m
 # Recovery's first stage loads what a normal boot's first stage loads; the rest of
 # modules.load.recovery is ramdisk-resident and loaded by init.qcom.recovery.rc.
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD)
-BOOT_KERNEL_MODULES := $(strip $(shell cat $(DEVICE_PATH)/modules.load.recovery))
+BOOT_KERNEL_MODULES := $(strip $(shell cat $(DEVICE_PATH)/recovery/modules.load.recovery))
 
 TARGET_KERNEL_EXT_MODULE_ROOT := kernel/nothing/sm8475-modules
 TARGET_KERNEL_EXT_MODULES := \

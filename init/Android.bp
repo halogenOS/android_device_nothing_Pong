@@ -3,8 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
+// The license of fstab.qcom, which device.mk also copies into the vendor ramdisk. Every module
+// lists the licenses of its own file.
+package {
+    default_applicable_licenses: ["device_nothing_Pong_bsd_3_clause_clear_license"],
+}
+
 prebuilt_etc {
     name: "fstab.qcom",
+    licenses: ["device_nothing_Pong_bsd_3_clause_clear_license"],
     src: "fstab.qcom",
     vendor: true,
 }
@@ -14,6 +21,7 @@ prebuilt_etc {
 // has no variant left for the odm image to depend on.
 prebuilt_etc {
     name: "init.nt.hw.rc",
+    licenses: ["device_nothing_Pong_license"],
     src: "init.nt.hw.rc",
     sub_dir: "init",
     device_specific: true,
@@ -21,6 +29,7 @@ prebuilt_etc {
 
 prebuilt_etc {
     name: "init.nt.hw.rc.recovery",
+    licenses: ["device_nothing_Pong_license"],
     src: "init.nt.hw.rc",
     filename: "init.nt.hw.rc",
     sub_dir: "init",
@@ -29,6 +38,7 @@ prebuilt_etc {
 
 prebuilt_etc {
     name: "init.nt.rc",
+    licenses: ["device_nothing_Pong_license"],
     src: "init.nt.rc",
     sub_dir: "init",
     device_specific: true,
@@ -36,6 +46,10 @@ prebuilt_etc {
 
 prebuilt_etc {
     name: "init.qcom.rc",
+    licenses: [
+        "device_nothing_Pong_bsd_3_clause_license",
+        "device_nothing_Pong_bsd_3_clause_clear_license",
+    ],
     src: "init.qcom.rc",
     sub_dir: "init/hw",
     vendor: true,
@@ -43,20 +57,15 @@ prebuilt_etc {
 
 prebuilt_etc {
     name: "init.qcom.recovery.rc",
+    licenses: ["device_nothing_Pong_bsd_3_clause_license"],
     src: "init.qcom.recovery.rc",
     sub_dir: "init",
     recovery: true,
 }
 
 prebuilt_etc {
-    name: "init.target.rc",
-    src: "init.target.rc",
-    sub_dir: "init/hw",
-    vendor: true,
-}
-
-prebuilt_etc {
     name: "ueventd.nt.rc",
+    licenses: ["device_nothing_Pong_license"],
     filename: "ueventd.rc",
     src: "ueventd.nt.rc",
     device_specific: true,
@@ -64,6 +73,10 @@ prebuilt_etc {
 
 prebuilt_etc {
     name: "ueventd.qcom.rc",
+    licenses: [
+        "device_nothing_Pong_bsd_3_clause_license",
+        "device_nothing_Pong_bsd_3_clause_clear_license",
+    ],
     filename: "ueventd.rc",
     src: "ueventd.qcom.rc",
     vendor: true,
@@ -71,24 +84,17 @@ prebuilt_etc {
 
 sh_binary {
     name: "init.class_main.sh",
+    licenses: [
+        "device_nothing_Pong_bsd_3_clause_license",
+        "device_nothing_Pong_bsd_3_clause_clear_license",
+    ],
     src: "init.class_main.sh",
     vendor: true,
 }
 
 sh_binary {
-    name: "init.kernel.post_boot.sh",
-    src: "init.kernel.post_boot.sh",
-    vendor: true,
-}
-
-sh_binary {
     name: "init.qcom.early_boot.sh",
+    licenses: ["device_nothing_Pong_bsd_3_clause_license"],
     src: "init.qcom.early_boot.sh",
-    vendor: true,
-}
-
-sh_binary {
-    name: "init.qcom.sh",
-    src: "init.qcom.sh",
     vendor: true,
 }

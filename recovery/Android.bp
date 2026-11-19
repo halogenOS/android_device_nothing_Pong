@@ -1,0 +1,8 @@
+// SPDX-FileCopyrightText: The halogenOS Project
+// SPDX-License-Identifier: Apache-2.0
+
+// The license of modules.load.recovery, which device.mk copies. It lists the kernel modules of the
+// tree that the recovery loads after its first stage, by name and in load order.
+package {
+    default_applicable_licenses: ["device_nothing_Pong_license"],
+}

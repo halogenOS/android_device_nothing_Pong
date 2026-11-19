@@ -1,3 +1,7 @@
+package {
+    default_applicable_licenses: ["device_nothing_Pong_license"],
+}
+
 aidl_interface {
     name: "vendor.noth.hardware.charge",
     system_ext_specific: true,

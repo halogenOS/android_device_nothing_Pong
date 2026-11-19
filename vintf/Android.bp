@@ -6,6 +6,10 @@
 // The kernel requirements for a 6.6 kernel at the level of the device. The device runs a 6.6 kernel
 // with the HAL set of level 7, which its manifest targets, and the matrix for level 7 lists kernels
 // up to 5.15. This matrix declares no level, so libvintf gives it the level of the device.
+package {
+    default_applicable_licenses: ["device_nothing_Pong_license"],
+}
+
 vintf_compatibility_matrix {
     name: "framework_compatibility_matrix.kernel_6.6",
     stem: "compatibility_matrix.kernel_6.6.xml",

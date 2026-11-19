@@ -1,0 +1,8 @@
+// SPDX-FileCopyrightText: The halogenOS Project
+// SPDX-License-Identifier: Apache-2.0
+
+// The license of hals.conf, which device.mk copies. A LineageOS commit wrote it in the tree as a
+// list of two sensor libraries, so it has the license of the tree.
+package {
+    default_applicable_licenses: ["device_nothing_Pong_license"],
+}
