@@ -1,3 +1,6 @@
+# Bluetooth
+persist.vendor.bt.a2dp_offload_cap  u:object_r:vendor_bluetooth_prop:s0
+
 # Camera
 ro.vendor.camera.res.       u:object_r:vendor_camera_prop:s0
 
