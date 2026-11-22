@@ -331,6 +331,7 @@ vendor/etc/camera/ntcamoverridesettings.txt
 vendor/etc/init/vendor.noth.hardware.camera-service.rc
 vendor/etc/init/vendor.qti.camera.provider@2.7-service_64.rc
 vendor/etc/vintf/manifest/vendor.noth.hardware.camera-service.xml
+vendor/lib64/camera/components/com.arcsoft.node.smooth_transition.so
 vendor/lib64/camera/components/com.bots.node.vendortagwrite.so
 vendor/lib64/camera/components/com.morpho.node.previeweis.so
 vendor/lib64/camera/components/com.morpho.node.videoeis.so
@@ -413,6 +414,8 @@ vendor/lib64/camera/node/com.nothing.node.motioncapture.so
 vendor/lib64/camera/node/com.nothing.node.p2y.so
 vendor/lib64/camera/node/com.nothing.node.watermark.so
 vendor/lib64/camera/node/com.nothing.node.y2y.so
+vendor/lib64/camera/arcsoft_calibration_wt.bin
+vendor/lib64/camera/arcsoft_dualcam_calibration.bin
 vendor/lib64/camera/com.qti.eeprom.agenda_qtech_p24c128e_s5kjn1_eeprom.so
 vendor/lib64/camera/com.qti.eeprom.agenda_qtech_p24c128f_imx890_eeprom.so
 vendor/lib64/camera/com.qti.eeprom.agenda_qtech_p24c64f_imx615_eeprom.so
@@ -556,6 +559,10 @@ vendor/lib64/libQ6MSFR_manager_stub.so
 vendor/lib64/libaidenoiser.so
 vendor/lib64/libaidenoiserv2.so
 vendor/lib64/libalCFR.so
+vendor/lib64/libarcsoft_base_utils.so
+vendor/lib64/libarcsoft_dual_sat.so
+vendor/lib64/libarcsoft_dual_zoomtranslator.so
+vendor/lib64/libarcsoft_mcxmflpolicy.so
 vendor/lib64/libbitmlengine.so
 vendor/lib64/libbitmlenginev2.so
 vendor/lib64/libcamera_nn_stub.so
