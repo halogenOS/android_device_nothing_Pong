@@ -9,6 +9,7 @@
 #include <android-base/unique_fd.h>
 
 #include <functional>
+#include <string>
 
 namespace aidl {
 namespace android {
@@ -34,7 +35,9 @@ struct FodWaitCondition {
  */
 class FodIllumination {
   public:
+    /** Uses the sysfs directory of the primary DSI display. */
     FodIllumination();
+    explicit FodIllumination(const std::string& panelDir);
 
     void request(bool on) const;
 

@@ -43,6 +43,20 @@ cc_binary {
     lto: { thin: true },
 }
 
+cc_test {
+    name: "FodIlluminationTest",
+    host_supported: true,
+    local_include_dirs: ["include"],
+    srcs: [
+        "FodIllumination.cpp",
+        "tests/FodIlluminationTest.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "liblog",
+    ],
+}
+
 sysprop_library {
     name: "android.hardware.biometrics.fingerprint.NothingProps",
     srcs: ["fingerprint.sysprop"],

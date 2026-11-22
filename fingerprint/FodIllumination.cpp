@@ -28,8 +28,8 @@ namespace {
 
 constexpr const char* kPanelDir = "/sys/devices/platform/soc/soc:qcom,dsi-display-primary";
 
-::android::base::unique_fd openPanelNode(const char* node, int flags) {
-    const std::string path = std::string(kPanelDir) + "/" + node;
+::android::base::unique_fd openPanelNode(const std::string& panelDir, const char* node, int flags) {
+    const std::string path = panelDir + "/" + node;
     ::android::base::unique_fd fd(open(path.c_str(), flags | O_CLOEXEC));
     if (fd < 0) ALOGE("failed to open %s: %s", path.c_str(), strerror(errno));
     return fd;
@@ -37,9 +37,11 @@ constexpr const char* kPanelDir = "/sys/devices/platform/soc/soc:qcom,dsi-displa
 
 } // namespace
 
-FodIllumination::FodIllumination()
-    : mForceFodUi(openPanelNode("force_fod_ui", O_WRONLY)),
-      mFodUi(openPanelNode("fod_ui", O_RDONLY)),
+FodIllumination::FodIllumination() : FodIllumination(kPanelDir) {}
+
+FodIllumination::FodIllumination(const std::string& panelDir)
+    : mForceFodUi(openPanelNode(panelDir, "force_fod_ui", O_WRONLY)),
+      mFodUi(openPanelNode(panelDir, "fod_ui", O_RDONLY)),
       mWake(eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC)) {
     if (mWake < 0) ALOGE("failed to create the wake eventfd: %s", strerror(errno));
 }
