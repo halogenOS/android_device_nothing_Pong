@@ -1,13 +1,12 @@
 /*
  * Copyright (C) 2024 The LineageOS Project
- * Copyright (C) 2025 The halogenOS Project
+ * Copyright (C) 2025-2026 The halogenOS Project
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <thread>
 
-#include <android-base/file.h>
 #include <android-base/stringprintf.h>
 
 #include "Session.h"
@@ -15,17 +14,11 @@
 
 #include "CancellationSignal.h"
 
-#define FOD_HBM_PATH "/sys/devices/platform/soc/soc:qcom,dsi-display-primary/force_fod_ui"
-
 namespace aidl {
 namespace android {
 namespace hardware {
 namespace biometrics {
 namespace fingerprint {
-
-static inline void setFodHbm(bool status) {
-    ::android::base::WriteStringToFile(status ? "1" : "0", FOD_HBM_PATH);
-}
 
 void onClientDeath(void* cookie) {
     ALOGI("FingerprintService has died");
@@ -58,7 +51,7 @@ ndk::ScopedAStatus Session::generateChallenge() {
 ndk::ScopedAStatus Session::revokeChallenge(int64_t challenge) {
     mWorker->schedule(Callable::from([this, challenge] {
         ALOGI("revokeChallenge: %ld", challenge);
-        setFodHbm(false);
+        mFodIllumination.request(false);
         mDevice->goodixExtCmd(mDevice, 0, 0);
         mDevice->post_enroll(mDevice);
         mCb->onChallengeRevoked(challenge);
@@ -77,7 +70,7 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
             ALOGE("enroll failed: %d", error);
             mCb->onError(Error::UNABLE_TO_PROCESS, error);
         } else {
-            setFodHbm(true);
+            mFodIllumination.request(true);
         }
     }));
 
@@ -88,16 +81,13 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
 ndk::ScopedAStatus Session::authenticate(int64_t operationId,
                                          std::shared_ptr<ICancellationSignal>* out) {
     ALOGI("authenticate");
-    // start each auth fresh
-    mUiReady = false;
-
     mWorker->schedule(Callable::from([this, operationId] {
         int error = mDevice->authenticate(mDevice, operationId, mUserId);
         if (error) {
             ALOGE("authenticate failed: %d", error);
             mCb->onError(Error::UNABLE_TO_PROCESS, error);
         } else {
-            setFodHbm(true);
+            mFodIllumination.request(true);
         }
     }));
 
@@ -167,41 +157,51 @@ ndk::ScopedAStatus Session::resetLockout(const HardwareAuthToken& /*hat*/) {
     return ndk::ScopedAStatus::ok();
 }
 
-ndk::ScopedAStatus Session::onPointerDown(int32_t /*pointerId*/, int32_t x, int32_t y, float minor,
-                                          float major) {
+ndk::ScopedAStatus Session::onPointerDown(int32_t /*pointerId*/, int32_t /*x*/, int32_t /*y*/,
+                                          float /*minor*/, float /*major*/) {
     ALOGI("onPointerDown");
-    mWorker->schedule(Callable::from([this, x, y, minor, major] {
-        // wait briefly until UI overlay/HBM is ready
-        {
-            std::unique_lock<std::mutex> lk(mUiMutex);
-            (void)mUiCv.wait_for(lk, std::chrono::milliseconds(400),
-                                 [this]{ return mUiReady.load(); });
+    const uint64_t touch = ++mLastTouch;
+    mActiveTouch = touch;
+    mWorker->schedule(Callable::from([this, touch] {
+        const FodWaitOutcome outcome = mFodIllumination.waitUntilLit({
+                .touchActive = [this, touch] { return mActiveTouch == touch; },
+                .overlayReady = [this, touch] { return mOverlayReadyTouch == touch; },
+        });
+        switch (outcome) {
+            case FodWaitOutcome::Lit:
+                mDevice->goodixExtCmd(mDevice, 1, 0);
+                checkSensorLockout();
+                break;
+            case FodWaitOutcome::TouchEnded:
+                break;
+            case FodWaitOutcome::Unavailable:
+                mCb->onError(Error::UNABLE_TO_PROCESS, 0 /* vendorCode */);
+                break;
         }
-        mDevice->goodixExtCmd(mDevice, 1, 0);
-        checkSensorLockout();
     }));
     return ndk::ScopedAStatus::ok();
 }
 
 ndk::ScopedAStatus Session::onPointerUp(int32_t /*pointerId*/) {
     ALOGI("onPointerUp");
+    endTouch();
     mWorker->schedule(Callable::from([this] {
         mDevice->goodixExtCmd(mDevice, 0, 0);
-        mUiReady = false;              // reset gate after touch ends
-        mUiCv.notify_all();
     }));
     return ndk::ScopedAStatus::ok();
 }
 
 ndk::ScopedAStatus Session::onUiReady() {
     ALOGI("onUiReady");
-    setFodHbm(true);
-    {
-        std::lock_guard<std::mutex> lk(mUiMutex);
-        mUiReady = true;           // mark overlay/HBM ready; no Goodix call here
-    }
-    mUiCv.notify_all();
+    mFodIllumination.request(true);
+    mOverlayReadyTouch = mActiveTouch.load();
+    mFodIllumination.wake();
     return ndk::ScopedAStatus::ok();
+}
+
+void Session::endTouch() {
+    mActiveTouch = 0;
+    mFodIllumination.wake();
 }
 
 ndk::ScopedAStatus Session::authenticateWithContext(
@@ -244,11 +244,10 @@ ndk::ScopedAStatus Session::setIgnoreDisplayTouches(bool /*shouldIgnore*/) {
 
 ndk::ScopedAStatus Session::cancel() {
     ALOGI("cancel");
+    endTouch();
     mWorker->schedule(Callable::from([this] {
-        setFodHbm(false);
+        mFodIllumination.request(false);
         mDevice->goodixExtCmd(mDevice, 0, 0);
-        mUiReady = false;              // ensure next auth starts clean
-        mUiCv.notify_all();
         int ret = mDevice->cancel(mDevice);
         if (ret == 0) {
             mCb->onError(Error::CANCELED, 0 /* vendorCode */);
@@ -259,11 +258,10 @@ ndk::ScopedAStatus Session::cancel() {
 
 ndk::ScopedAStatus Session::close() {
     ALOGI("close");
+    endTouch();
     mWorker->schedule(Callable::from([this] {
-        setFodHbm(false);
+        mFodIllumination.request(false);
         mDevice->goodixExtCmd(mDevice, 0, 0);
-        mUiReady = false;
-        mUiCv.notify_all();
     }));
     mClosed = true;
     mCb->onSessionClosed();
@@ -343,7 +341,7 @@ bool Session::checkSensorLockout() {
     LockoutMode lockoutMode = mLockoutTracker.getMode();
 
     if (lockoutMode != LockoutMode::NONE) {
-        setFodHbm(false);
+        mFodIllumination.request(false);
         mDevice->goodixExtCmd(mDevice, 0, 0);
     }
 
@@ -395,8 +393,6 @@ void Session::notify(const fingerprint_msg_t* msg) {
             Error result = VendorErrorFilter(msg->data.error, &vendorCode);
             ALOGD("onError(%hhd, %d)", result, vendorCode);
             mCb->onError(result, vendorCode);
-            mUiReady = false;         // reset gate on any terminal error
-            mUiCv.notify_all();
         } break;
         case FINGERPRINT_ACQUIRED: {
             int32_t vendorCode = 0;
@@ -433,15 +429,13 @@ void Session::notify(const fingerprint_msg_t* msg) {
 
                 mCb->onAuthenticationSucceeded(msg->data.authenticated.finger.fid, authToken);
                 mLockoutTracker.reset(true);
-                setFodHbm(false);
+                mFodIllumination.request(false);
                 mDevice->goodixExtCmd(mDevice, 0, 0);
             } else {
                 mCb->onAuthenticationFailed();
                 mLockoutTracker.addFailedAttempt();
                 checkSensorLockout();
             }
-            mUiReady = false;         // reset after success or fail
-            mUiCv.notify_all();
         } break;
         case FINGERPRINT_TEMPLATE_ENUMERATING: {
             ALOGD("onEnumerate(fid=%d, gid=%d, rem=%d)", msg->data.enumerated.finger.fid,

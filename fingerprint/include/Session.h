@@ -13,9 +13,11 @@
 #include "fingerprint.h"
 #include <hardware/hardware.h>
 #include <log/log.h>
-#include <condition_variable>
-#include <mutex>
 
+#include <atomic>
+#include <cstdint>
+
+#include "FodIllumination.h"
 #include "LockoutTracker.h"
 #include "thread/WorkerThread.h"
 
@@ -106,11 +108,14 @@ private:
     // Binder death handler.
     AIBinder_DeathRecipient* mDeathRecipient;
 
-    // UI-ready gate for UDFPS arming
-    std::atomic<bool> mUiReady{false};
+    void endTouch();
 
-    std::condition_variable mUiCv;
-    std::mutex mUiMutex;
+    FodIllumination mFodIllumination;
+
+    // Touches are numbered from 1. mActiveTouch is 0 while no finger is on the sensor.
+    std::atomic<uint64_t> mLastTouch{0};
+    std::atomic<uint64_t> mActiveTouch{0};
+    std::atomic<uint64_t> mOverlayReadyTouch{0};
 };
 
 } // namespace fingerprint
