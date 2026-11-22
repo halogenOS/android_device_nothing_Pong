@@ -8,11 +8,13 @@
 //! The pad powers the receiver. The driver returns `ENODATA` for every request that the firmware
 //! refuses, from `bcdev->error_prop` in `drivers/power/supply/qti_battery_charger.c` of the kernel
 //! of the phone. Off a pad the firmware refuses every request. On a pad a refused request is an
-//! error.
+//! error. The HAL does not send a request while it knows that no pad powers the receiver: unlike a
+//! read of a power supply attribute, a request is a register access that the firmware passes on to
+//! the chip and refuses off a pad, and that the driver logs in `wls_reg_store`.
 
 use std::{fs, io};
 
-use charge_limit_hal::Error;
+use charge_limit_hal::{Error, OnlineReport};
 use log::info;
 
 /// A register of the receiver, by its address. The register map of the STWLC38 is not published;
@@ -130,17 +132,42 @@ fn firmware_reply(
     }
 }
 
-/// The receiver, with the command sent to it last.
+/// What the HAL knows about the receiver.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReceiverState {
+    /// A refused request showed that no pad powers the receiver. A receiver put on a pad starts
+    /// with its output on.
+    OffPad,
+    /// A pad powers the receiver. The output shows what this command does.
+    OnPad(RxCommand),
+}
+
+/// The receiver, with what the HAL knows about it.
 pub(crate) struct WirelessReceiver<P> {
     port: P,
-    /// The command whose effect the output shows, or `None` while that is unknown. Off a pad it is
-    /// [`RxCommand::OutputOn`], since a receiver put on a pad starts with its output on.
-    output: Option<RxCommand>,
+    /// `None` while the state is unknown.
+    state: Option<ReceiverState>,
+    /// What the last uevent of the wireless supply reported.
+    reported_online: OnlineReport,
 }
 
 impl<P: RegisterPort> WirelessReceiver<P> {
     pub(crate) const fn new(port: P) -> Self {
-        Self { port, output: None }
+        Self { port, state: None, reported_online: OnlineReport::Unknown }
+    }
+
+    /// Takes what a uevent of the wireless supply reports. The supply going online shows a pad
+    /// that has started to power the receiver, with its output on, so the next switch asks the
+    /// receiver again. Off a pad the supply is not online, so a report of it online counts as
+    /// going online there. A report of it online again changes nothing, so a command of the HAL
+    /// that the firmware reports this way does not lead to another command.
+    pub(crate) fn take_reported_online(&mut self, online: OnlineReport) {
+        let was_online = self.reported_online == OnlineReport::Online
+            && self.state != Some(ReceiverState::OffPad);
+        if online == OnlineReport::Online && !was_online {
+            self.forget_state();
+        }
+        self.reported_online = online;
     }
 
     /// Switches the output on, unless it already is or will be once the phone lies on a pad.
@@ -150,41 +177,46 @@ impl<P: RegisterPort> WirelessReceiver<P> {
     /// The error of a request that failed, also of a command refused while a pad powers the
     /// receiver. The next call sends the command again.
     pub(crate) fn switch_output_on(&mut self) -> Result<(), Error> {
-        if self.output == Some(RxCommand::OutputOn) {
+        if let Some(ReceiverState::OffPad | ReceiverState::OnPad(RxCommand::OutputOn)) = self.state
+        {
             return Ok(());
         }
         self.send(RxCommand::OutputOn)
     }
 
     /// Switches the output off while a pad powers the receiver, and returns whether one does.
+    /// Once refused requests have shown that no pad powers the receiver, the HAL does not send a
+    /// request to the receiver until the wireless supply goes online or
+    /// [`WirelessReceiver::forget_state`].
     ///
     /// # Errors
     ///
     /// The error of a request that failed, also of a command refused while a pad powers the
     /// receiver. The next call sends the command again.
     pub(crate) fn switch_output_off(&mut self) -> Result<bool, Error> {
-        if !self.is_powered()? {
+        if self.state == Some(ReceiverState::OffPad) || !self.is_powered()? {
             return Ok(false);
         }
-        if self.output != Some(RxCommand::OutputOff) {
+        if self.state != Some(ReceiverState::OnPad(RxCommand::OutputOff)) {
             self.send(RxCommand::OutputOff)?;
         }
         Ok(true)
     }
 
-    /// Makes the next switch send its command, whatever command was sent last.
-    pub(crate) fn forget_output(&mut self) {
-        self.output = None;
+    /// The next switch asks the receiver and sends the command, whatever the HAL knew about the
+    /// receiver.
+    pub(crate) fn forget_state(&mut self) {
+        self.state = None;
     }
 
     /// Sends `command`. Off a pad there is no output to switch, so a refused command then
     /// succeeds.
     fn send(&mut self, command: RxCommand) -> Result<(), Error> {
-        self.output = None;
+        self.state = None;
         match self.port.send_command(command)? {
             FirmwareReply::Done => {
                 info!("Sent {command:?} to the wireless receiver");
-                self.output = Some(command);
+                self.state = Some(ReceiverState::OnPad(command));
                 Ok(())
             }
             FirmwareReply::Refused(error) if self.is_powered()? => Err(error),
@@ -192,14 +224,22 @@ impl<P: RegisterPort> WirelessReceiver<P> {
         }
     }
 
-    /// Whether a pad powers the receiver. Off a pad, the output counts as on.
+    /// Whether a pad powers the receiver. A receiver known on a pad is read a second time after a
+    /// refused read, since once off a pad it gets no request until the wireless supply goes online.
     fn is_powered(&mut self) -> Result<bool, Error> {
+        let was_on_pad = matches!(self.state, Some(ReceiverState::OnPad(_)));
+        let powered = self.answers_chip_id()? || (was_on_pad && self.answers_chip_id()?);
+        if !powered {
+            self.state = Some(ReceiverState::OffPad);
+        }
+        Ok(powered)
+    }
+
+    /// Whether the firmware passed a read of the chip id to the receiver.
+    fn answers_chip_id(&mut self) -> Result<bool, Error> {
         match self.port.read_chip_id()? {
             FirmwareReply::Done => Ok(true),
-            FirmwareReply::Refused(_off_a_pad) => {
-                self.output = Some(RxCommand::OutputOn);
-                Ok(false)
-            }
+            FirmwareReply::Refused(_off_a_pad) => Ok(false),
         }
     }
 }
@@ -215,7 +255,7 @@ pub(crate) mod tests {
     };
 
     use super::{
-        Error, FirmwareReply, Register, RegisterPort, RxCommand, SysfsRegisterPort,
+        Error, FirmwareReply, OnlineReport, Register, RegisterPort, RxCommand, SysfsRegisterPort,
         WirelessReceiver,
     };
 
@@ -223,15 +263,19 @@ pub(crate) mod tests {
     const FAKE_VALUE: &str = "wls_data";
 
     /// A receiver behind the firmware. The firmware refuses every request while no pad powers the
-    /// receiver, and the commands sent to it while `refuses_commands` is set.
+    /// receiver, the commands sent to it while `refuses_commands` is set, and the next read of the
+    /// chip id while `refuses_next_read` is set.
     #[derive(Default)]
     pub(crate) struct FakeReceiver {
         powered: Cell<bool>,
         refuses_commands: Cell<bool>,
+        refuses_next_read: Cell<bool>,
         /// An error number returned for every request in place of a reply of the firmware.
         failure: Cell<Option<i32>>,
         /// The commands written to the receiver since the last [`FakeReceiver::take_commands`].
         commands: RefCell<Vec<RxCommand>>,
+        /// The requests sent to the receiver since the last [`FakeReceiver::take_requests`].
+        requests: Cell<u32>,
     }
 
     impl FakeReceiver {
@@ -245,12 +289,24 @@ pub(crate) mod tests {
             self.powered.set(powered);
         }
 
+        pub(crate) fn is_powered(&self) -> bool {
+            self.powered.get()
+        }
+
         pub(crate) fn fail_with(&self, failure: Option<i32>) {
             self.failure.set(failure);
         }
 
+        pub(crate) fn refuse_next_read(&self) {
+            self.refuses_next_read.set(true);
+        }
+
         pub(crate) fn take_commands(&self) -> Vec<RxCommand> {
             mem::take(&mut self.commands.borrow_mut())
+        }
+
+        pub(crate) fn take_requests(&self) -> u32 {
+            self.requests.take()
         }
 
         /// The reply to a request, or the error of a request that failed.
@@ -259,6 +315,7 @@ pub(crate) mod tests {
             refused: bool,
             describe: fn(io::Error) -> Error,
         ) -> Result<FirmwareReply, Error> {
+            self.requests.set(self.requests.get() + 1);
             if let Some(failure) = self.failure.get() {
                 return Err(describe(io::Error::from_raw_os_error(failure)));
             }
@@ -272,7 +329,9 @@ pub(crate) mod tests {
 
     impl RegisterPort for Rc<FakeReceiver> {
         fn read_chip_id(&mut self) -> Result<FirmwareReply, Error> {
-            self.reply(false, |error| Error::ReadAttribute(FAKE_VALUE, error))
+            self.reply(self.refuses_next_read.take(), |error| {
+                Error::ReadAttribute(FAKE_VALUE, error)
+            })
         }
 
         fn send_command(&mut self, command: RxCommand) -> Result<FirmwareReply, Error> {
@@ -287,13 +346,14 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn off_a_pad_the_output_counts_as_on_and_no_command_is_sent() {
+    fn off_a_pad_the_receiver_is_asked_once_and_gets_no_command() {
         let fake = Rc::new(FakeReceiver::default());
         let mut receiver = WirelessReceiver::new(Rc::clone(&fake));
         assert!(!receiver.switch_output_off().unwrap());
         receiver.switch_output_on().unwrap();
         assert!(!receiver.switch_output_off().unwrap());
         assert_eq!(fake.take_commands(), []);
+        assert_eq!(fake.take_requests(), 1);
     }
 
     #[test]
@@ -317,15 +377,18 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_pad_that_returns_gets_the_output_switched_off_again() {
+    fn a_pad_that_returns_gets_the_output_switched_off_once_the_wireless_supply_is_online() {
         let fake = FakeReceiver::on_pad();
         let mut receiver = WirelessReceiver::new(Rc::clone(&fake));
+        receiver.take_reported_online(OnlineReport::Online);
         assert!(receiver.switch_output_off().unwrap());
 
         fake.set_powered(false);
         assert!(!receiver.switch_output_off().unwrap());
 
         fake.set_powered(true);
+        assert!(!receiver.switch_output_off().unwrap());
+        receiver.take_reported_online(OnlineReport::Online);
         assert!(receiver.switch_output_off().unwrap());
         assert_eq!(fake.take_commands(), [RxCommand::OutputOff, RxCommand::OutputOff]);
     }
@@ -359,7 +422,7 @@ pub(crate) mod tests {
         let fake = FakeReceiver::on_pad();
         let mut receiver = WirelessReceiver::new(Rc::clone(&fake));
         receiver.switch_output_on().unwrap();
-        receiver.forget_output();
+        receiver.forget_state();
         receiver.switch_output_on().unwrap();
         assert_eq!(fake.take_commands(), [RxCommand::OutputOn, RxCommand::OutputOn]);
     }

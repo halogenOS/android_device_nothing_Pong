@@ -7,8 +7,8 @@
 use std::{fs, time::Duration};
 
 use charge_limit_hal::{
-    sysfs::{Attribute, WriteOnlySwitch},
-    AppliedMode, ChargeMode, Charger, Error, SetReason,
+    sysfs::{OnlineAttribute, WriteOnlySwitch},
+    AppliedMode, ChargeMode, Charger, Error, PowerSupplyUevent, SetReason,
 };
 
 use crate::receiver::{RegisterPort, SysfsRegisterPort, WirelessReceiver};
@@ -25,9 +25,9 @@ pub(crate) struct PongCharger<P = SysfsRegisterPort> {
     wired: ForgettableSwitch,
     wireless: WirelessReceiver<P>,
     battery: BatteryStatus,
-    /// Not 0 while a wired charger powers the phone. The switch of the wired charger stops the
+    /// Online while a wired charger powers the phone. The switch of the wired charger stops the
     /// charging of the battery, not the input.
-    wired_online: Attribute,
+    wired_online: OnlineAttribute,
 }
 
 impl PongCharger {
@@ -39,13 +39,12 @@ impl PongCharger {
                 "/sys/class/qcom-battery/wls_data",
             )),
             battery: BatteryStatus("/sys/class/power_supply/battery/status"),
-            wired_online: Attribute::new("/sys/class/power_supply/usb/online"),
+            wired_online: OnlineAttribute::new("/sys/class/power_supply/usb/online"),
         }
     }
 }
 
-/// The name of the power supply of the wireless input in the driver. Its uevent comes when a pad
-/// starts to power the receiver, with the output on.
+/// The name of the power supply of the wireless input in the driver.
 const WIRELESS_SUPPLY: &str = "wireless";
 
 /// How often the HAL checks that the phone still lies on the pad while the output of the receiver
@@ -66,46 +65,49 @@ impl<P: RegisterPort> PongCharger<P> {
     ///
     /// A wired charger holds the battery. Otherwise the phone runs on battery, with a charger
     /// present while a pad powers the receiver. A battery that charges shows that one of the inputs
-    /// is on, whatever the HAL wrote last, and so does a pad that has just started to power the
-    /// receiver. Both inputs are then written again. An error that reads the status is returned
-    /// once both inputs are set.
-    fn stop_charging(&mut self, reason: &SetReason) -> Result<AppliedMode, Error> {
+    /// is on, whatever the HAL wrote last. Both inputs are then written again. `stop_charging`
+    /// returns an error from reading the status after it has set both inputs.
+    fn stop_charging(&mut self) -> Result<AppliedMode, Error> {
         let charging = self.battery.is_charging();
         if let Ok(true) = charging {
             self.wired.forget_written_state();
-            self.wireless.forget_output();
-        }
-        if may_follow_a_new_pad(reason) {
-            self.wireless.forget_output();
+            self.wireless.forget_state();
         }
         let wired = self.wired.set(false);
         let on_pad = self.wireless.switch_output_off();
         let on_pad = wired.and(on_pad)?;
         charging.map(|_charging| ())?;
-        Ok(if self.wired_online.read()? == 0 {
-            AppliedMode::Drain { charger_present: on_pad }
-        } else {
+        Ok(if self.wired_online.is_online()? {
             AppliedMode::Hold
+        } else {
+            AppliedMode::Drain { charger_present: on_pad }
         })
     }
-}
 
-/// Whether the call for `reason` may come from a pad that has just started to power the receiver.
-fn may_follow_a_new_pad(reason: &SetReason) -> bool {
-    match reason {
-        SetReason::PowerSupply(name) => name == WIRELESS_SUPPLY,
-        SetReason::UnknownPowerSupply => true,
-        SetReason::Target | SetReason::AskedToSetAgain => false,
+    /// Passes what the uevent behind `reason` reports about the wireless supply to the receiver.
+    fn take_power_supply_change(&mut self, reason: &SetReason) {
+        match reason {
+            SetReason::PowerSupply(PowerSupplyUevent { name, online: Some(online) })
+                if name == WIRELESS_SUPPLY =>
+            {
+                self.wireless.take_reported_online(*online);
+            }
+            // The uevents that the HAL missed or could not name may include one of a pad that
+            // started to power the receiver.
+            SetReason::UnknownPowerSupply => self.wireless.forget_state(),
+            SetReason::PowerSupply(_) | SetReason::Target | SetReason::AskedToSetAgain => {}
+        }
     }
 }
 
 impl<P: RegisterPort> Charger for PongCharger<P> {
-    /// Sets the charger to `mode`. The status of the battery and the reason of the call show
-    /// whether an input has to be written again.
+    /// Sets the charger to `mode`. The battery status and the uevents of the wireless supply show
+    /// whether the HAL has to write an input again.
     fn set(&mut self, mode: ChargeMode, reason: &SetReason) -> Result<AppliedMode, Error> {
+        self.take_power_supply_change(reason);
         match mode {
             ChargeMode::Charge => self.charge(),
-            ChargeMode::Hold | ChargeMode::Drain => self.stop_charging(reason),
+            ChargeMode::Hold | ChargeMode::Drain => self.stop_charging(),
         }
     }
 
@@ -161,11 +163,11 @@ impl BatteryStatus {
 mod tests {
     use std::{env, fs, path::PathBuf, process, rc::Rc};
 
-    use charge_limit_hal::sysfs::Attribute;
+    use charge_limit_hal::{sysfs::OnlineAttribute, OnlineReport};
 
     use super::{
         AppliedMode, BatteryStatus, ChargeMode, Charger, Error, ForgettableSwitch, PongCharger,
-        SetReason, WirelessReceiver,
+        PowerSupplyUevent, SetReason, WirelessReceiver, WIRELESS_SUPPLY,
     };
     use crate::receiver::{tests::FakeReceiver, RxCommand};
 
@@ -222,7 +224,7 @@ mod tests {
                 wired: ForgettableSwitch::new(self.wired),
                 wireless: WirelessReceiver::new(Rc::clone(&self.receiver)),
                 battery: BatteryStatus(self.battery_status),
-                wired_online: Attribute::new(self.wired_online),
+                wired_online: OnlineAttribute::new(self.wired_online),
             }
         }
 
@@ -268,9 +270,17 @@ mod tests {
         let _checked_by_its_own_test = charger.set(mode, reason).unwrap();
     }
 
-    /// The reason of a call for a uevent of the wireless input.
-    fn wireless_changed() -> SetReason {
-        SetReason::PowerSupply("wireless".to_owned())
+    /// The reason of a call for a uevent of the battery, which has no online property.
+    fn battery_changed() -> SetReason {
+        SetReason::PowerSupply(PowerSupplyUevent { name: "battery".to_owned(), online: None })
+    }
+
+    /// The reason of a call for a uevent of the wireless supply that reports it online.
+    fn wireless_online() -> SetReason {
+        SetReason::PowerSupply(PowerSupplyUevent {
+            name: WIRELESS_SUPPLY.to_owned(),
+            online: Some(OnlineReport::Online),
+        })
     }
 
     #[test]
@@ -309,13 +319,12 @@ mod tests {
         set_inputs(&mut charger, ChargeMode::Hold, &SetReason::Target);
         assert_eq!(nodes.take_written(), [Some(false), Some(false)]);
 
-        let battery_changed = SetReason::PowerSupply("battery".to_owned());
         fs::write(nodes.battery_status, CHARGING).unwrap();
-        set_inputs(&mut charger, ChargeMode::Hold, &battery_changed);
+        set_inputs(&mut charger, ChargeMode::Hold, &battery_changed());
         assert_eq!(nodes.take_written(), [Some(false), Some(false)]);
 
         fs::write(nodes.battery_status, DISCHARGING).unwrap();
-        set_inputs(&mut charger, ChargeMode::Hold, &battery_changed);
+        set_inputs(&mut charger, ChargeMode::Hold, &battery_changed());
         assert_eq!(nodes.take_written(), [None, None]);
     }
 
@@ -353,9 +362,15 @@ mod tests {
             (WIRED_OFFLINE, false, ChargeMode::Drain, drain(false)),
         ] {
             fs::write(nodes.wired_online, online).unwrap();
+            // A phone put on a pad brings a uevent of the wireless supply online.
+            let reason = if on_pad && !nodes.receiver.is_powered() {
+                wireless_online()
+            } else {
+                SetReason::Target
+            };
             nodes.receiver.set_powered(on_pad);
             assert_eq!(
-                charger.set(mode, &SetReason::Target).unwrap(),
+                charger.set(mode, &reason).unwrap(),
                 applied,
                 "{mode:?} with usb/online {online:?}, on a pad: {on_pad}"
             );
@@ -363,16 +378,29 @@ mod tests {
     }
 
     #[test]
-    fn a_pad_that_starts_to_power_the_receiver_gets_the_output_switched_off_at_its_uevent() {
+    fn off_a_pad_the_receiver_is_asked_again_once_the_wireless_supply_is_online() {
         let nodes = Nodes::new("pad-placed", DISCHARGING);
         let mut charger = nodes.charger();
         nodes.receiver.set_powered(false);
         set_inputs(&mut charger, ChargeMode::Hold, &SetReason::Target);
         assert_eq!(nodes.take_written(), [Some(false), None]);
+        assert_eq!(nodes.receiver.take_requests(), 1);
+
+        set_inputs(&mut charger, ChargeMode::Hold, &battery_changed());
+        assert_eq!(nodes.receiver.take_requests(), 0);
 
         nodes.receiver.set_powered(true);
-        set_inputs(&mut charger, ChargeMode::Hold, &wireless_changed());
+        set_inputs(&mut charger, ChargeMode::Hold, &wireless_online());
         assert_eq!(nodes.take_written(), [None, Some(false)]);
+    }
+
+    #[test]
+    fn the_wireless_supply_reported_online_again_on_a_pad_gets_no_second_output_off() {
+        let nodes = Nodes::new("online-again", DISCHARGING);
+        let mut charger = nodes.charger();
+        set_inputs(&mut charger, ChargeMode::Hold, &wireless_online());
+        set_inputs(&mut charger, ChargeMode::Hold, &wireless_online());
+        assert_eq!(nodes.receiver.take_commands(), [RxCommand::OutputOff]);
     }
 
     #[test]
@@ -384,10 +412,10 @@ mod tests {
 
         nodes.receiver.set_powered(false);
         nodes.receiver.set_powered(true);
-        set_inputs(&mut charger, ChargeMode::Hold, &SetReason::PowerSupply("battery".to_owned()));
+        set_inputs(&mut charger, ChargeMode::Hold, &battery_changed());
         assert_eq!(nodes.take_written(), [None, None]);
 
-        set_inputs(&mut charger, ChargeMode::Hold, &wireless_changed());
+        set_inputs(&mut charger, ChargeMode::Hold, &wireless_online());
         assert_eq!(nodes.take_written(), [None, Some(false)]);
     }
 
@@ -404,6 +432,19 @@ mod tests {
         let lifted = charger.set(ChargeMode::Drain, &SetReason::AskedToSetAgain).unwrap();
         assert_eq!(lifted, AppliedMode::Drain { charger_present: false });
         assert!(charger.interval_to_set_again(lifted).is_none());
+    }
+
+    #[test]
+    fn one_refused_read_on_a_pad_keeps_the_charger_present() {
+        let nodes = Nodes::new("refused-once", DISCHARGING);
+        fs::write(nodes.wired_online, WIRED_OFFLINE).unwrap();
+        let mut charger = nodes.charger();
+        let on_pad = AppliedMode::Drain { charger_present: true };
+        assert_eq!(charger.set(ChargeMode::Drain, &SetReason::Target).unwrap(), on_pad);
+
+        nodes.receiver.refuse_next_read();
+        assert_eq!(charger.set(ChargeMode::Drain, &SetReason::AskedToSetAgain).unwrap(), on_pad);
+        assert_eq!(charger.set(ChargeMode::Drain, &SetReason::AskedToSetAgain).unwrap(), on_pad);
     }
 
     #[test]
