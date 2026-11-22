@@ -16,6 +16,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <mutex>
 
 #include "FodIllumination.h"
 #include "LockoutTracker.h"
@@ -109,8 +110,12 @@ private:
     AIBinder_DeathRecipient* mDeathRecipient;
 
     void endTouch();
+    void endOperation();
 
     FodIllumination mFodIllumination;
+
+    // Orders a change of mActiveTouch with the write of the FOD request that belongs to it.
+    std::mutex mTouchLock;
 
     // Touches are numbered from 1. mActiveTouch is 0 while no finger is on the sensor.
     std::atomic<uint64_t> mLastTouch{0};

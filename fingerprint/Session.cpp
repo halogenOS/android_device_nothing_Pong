@@ -51,8 +51,7 @@ ndk::ScopedAStatus Session::generateChallenge() {
 ndk::ScopedAStatus Session::revokeChallenge(int64_t challenge) {
     mWorker->schedule(Callable::from([this, challenge] {
         ALOGI("revokeChallenge: %ld", challenge);
-        mFodIllumination.request(false);
-        mDevice->goodixExtCmd(mDevice, 0, 0);
+        endOperation();
         mDevice->post_enroll(mDevice);
         mCb->onChallengeRevoked(challenge);
     }));
@@ -69,8 +68,6 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
         if (error) {
             ALOGE("enroll failed: %d", error);
             mCb->onError(Error::UNABLE_TO_PROCESS, error);
-        } else {
-            mFodIllumination.request(true);
         }
     }));
 
@@ -86,8 +83,6 @@ ndk::ScopedAStatus Session::authenticate(int64_t operationId,
         if (error) {
             ALOGE("authenticate failed: %d", error);
             mCb->onError(Error::UNABLE_TO_PROCESS, error);
-        } else {
-            mFodIllumination.request(true);
         }
     }));
 
@@ -161,7 +156,10 @@ ndk::ScopedAStatus Session::onPointerDown(int32_t /*pointerId*/, int32_t /*x*/, 
                                           float /*minor*/, float /*major*/) {
     ALOGI("onPointerDown");
     const uint64_t touch = ++mLastTouch;
-    mActiveTouch = touch;
+    {
+        std::lock_guard lock(mTouchLock);
+        mActiveTouch = touch;
+    }
     mWorker->schedule(Callable::from([this, touch] {
         const FodWaitOutcome outcome = mFodIllumination.waitUntilLit({
                 .touchActive = [this, touch] { return mActiveTouch == touch; },
@@ -175,6 +173,7 @@ ndk::ScopedAStatus Session::onPointerDown(int32_t /*pointerId*/, int32_t /*x*/, 
             case FodWaitOutcome::TouchEnded:
                 break;
             case FodWaitOutcome::Unavailable:
+                endOperation();
                 mCb->onError(Error::UNABLE_TO_PROCESS, 0 /* vendorCode */);
                 break;
         }
@@ -193,15 +192,30 @@ ndk::ScopedAStatus Session::onPointerUp(int32_t /*pointerId*/) {
 
 ndk::ScopedAStatus Session::onUiReady() {
     ALOGI("onUiReady");
-    mFodIllumination.request(true);
-    mOverlayReadyTouch = mActiveTouch.load();
+    {
+        std::lock_guard lock(mTouchLock);
+        const uint64_t touch = mActiveTouch;
+        if (touch != 0) {
+            mFodIllumination.request(true);
+        }
+        mOverlayReadyTouch = touch;
+    }
     mFodIllumination.wake();
     return ndk::ScopedAStatus::ok();
 }
 
 void Session::endTouch() {
-    mActiveTouch = 0;
+    {
+        std::lock_guard lock(mTouchLock);
+        mActiveTouch = 0;
+        mFodIllumination.request(false);
+    }
     mFodIllumination.wake();
+}
+
+void Session::endOperation() {
+    endTouch();
+    mDevice->goodixExtCmd(mDevice, 0, 0);
 }
 
 ndk::ScopedAStatus Session::authenticateWithContext(
@@ -246,7 +260,6 @@ ndk::ScopedAStatus Session::cancel() {
     ALOGI("cancel");
     endTouch();
     mWorker->schedule(Callable::from([this] {
-        mFodIllumination.request(false);
         mDevice->goodixExtCmd(mDevice, 0, 0);
         int ret = mDevice->cancel(mDevice);
         if (ret == 0) {
@@ -260,7 +273,6 @@ ndk::ScopedAStatus Session::close() {
     ALOGI("close");
     endTouch();
     mWorker->schedule(Callable::from([this] {
-        mFodIllumination.request(false);
         mDevice->goodixExtCmd(mDevice, 0, 0);
     }));
     mClosed = true;
@@ -341,8 +353,7 @@ bool Session::checkSensorLockout() {
     LockoutMode lockoutMode = mLockoutTracker.getMode();
 
     if (lockoutMode != LockoutMode::NONE) {
-        mFodIllumination.request(false);
-        mDevice->goodixExtCmd(mDevice, 0, 0);
+        endOperation();
     }
 
     if (lockoutMode == LockoutMode::PERMANENT) {
@@ -392,6 +403,7 @@ void Session::notify(const fingerprint_msg_t* msg) {
             int32_t vendorCode = 0;
             Error result = VendorErrorFilter(msg->data.error, &vendorCode);
             ALOGD("onError(%hhd, %d)", result, vendorCode);
+            endOperation();
             mCb->onError(result, vendorCode);
         } break;
         case FINGERPRINT_ACQUIRED: {
@@ -409,6 +421,9 @@ void Session::notify(const fingerprint_msg_t* msg) {
         case FINGERPRINT_TEMPLATE_ENROLLING: {
             ALOGD("onEnrollResult(fid=%d, gid=%d, rem=%d)", msg->data.enroll.finger.fid,
                   msg->data.enroll.finger.gid, msg->data.enroll.samples_remaining);
+            if (msg->data.enroll.samples_remaining == 0) {
+                endOperation();
+            }
             mCb->onEnrollmentProgress(msg->data.enroll.finger.fid,
                                       msg->data.enroll.samples_remaining);
         } break;
@@ -429,8 +444,7 @@ void Session::notify(const fingerprint_msg_t* msg) {
 
                 mCb->onAuthenticationSucceeded(msg->data.authenticated.finger.fid, authToken);
                 mLockoutTracker.reset(true);
-                mFodIllumination.request(false);
-                mDevice->goodixExtCmd(mDevice, 0, 0);
+                endOperation();
             } else {
                 mCb->onAuthenticationFailed();
                 mLockoutTracker.addFailedAttempt();
