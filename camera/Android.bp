@@ -1,0 +1,67 @@
+//
+// SPDX-FileCopyrightText: The halogenOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+package {
+    default_applicable_licenses: ["device_nothing_Pong_license"],
+}
+
+rust_defaults {
+    name: "camera.pong-defaults",
+    vendor: true,
+    crate_name: "camera_pong",
+    crate_root: "src/lib.rs",
+    srcs: ["src/*.rs"],
+    rustlibs: [
+        "libandroid_logger",
+        "libcamera_hal_bindgen",
+        "liblibc",
+        "liblog_rust",
+    ],
+    shared_libs: ["libcamera_metadata"],
+}
+
+rust_ffi_static {
+    name: "libcamera_pong",
+    defaults: ["camera.pong-defaults"],
+}
+
+// hw_get_module finds a HAL module by its file name, which a Rust library cannot have.
+cc_library_shared {
+    name: "camera.pong",
+    vendor: true,
+    relative_install_path: "hw",
+    whole_static_libs: ["libcamera_pong"],
+    shared_libs: [
+        "libcamera_metadata",
+        "libdl",
+        "liblog",
+    ],
+}
+
+rust_test {
+    name: "camera.pong-test",
+    defaults: ["camera.pong-defaults"],
+    test_suites: ["general-tests"],
+    auto_gen_config: true,
+}
+
+rust_bindgen {
+    name: "libcamera_hal_bindgen",
+    crate_name: "camera_hal",
+    source_stem: "bindings",
+    wrapper_src: "camera_hal.h",
+    header_libs: ["libhardware_headers"],
+    shared_libs: ["libcamera_metadata"],
+    bindgen_flags: [
+        "--allowlist-type=camera_module_t",
+        "--allowlist-type=camera_module_callbacks_t",
+        "--allowlist-type=camera_info",
+        "--allowlist-type=hw_device_t",
+        "--allowlist-type=torch_mode_status",
+        "--allowlist-type=camera_metadata_tag",
+        "--allowlist-function=find_camera_metadata_ro_entry",
+    ],
+    vendor: true,
+}
