@@ -111,7 +111,6 @@ ro.vendor.bluetooth.csip_qti=true
 
 # Camera
 ro.camera.enableCamera1MaxZsl=1
-ro.hardware.camera=pong
 ro.camerax.extensions.enabled=true
 vendor.camera.aux.packageexcludelist=org.telegram.messenger,org.thunderdog.challegram,us.zoom.videomeetings
 
