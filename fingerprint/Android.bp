@@ -63,30 +63,3 @@ sysprop_library {
     property_owner: "Vendor",
     vendor: true,
 }
-
-rust_binary {
-    name: "custom.hardware.biometrics.fingerprint.udfps-service.nothing",
-    vintf_fragments: ["custom.hardware.biometrics.fingerprint.udfps-service.nothing.xml"],
-    init_rc: ["custom.hardware.biometrics.fingerprint.udfps-service.nothing.rc"],
-    relative_install_path: "hw",
-    vendor: true,
-    crate_root: "udfps/main.rs",
-    srcs: ["udfps/*.rs"],
-    rustlibs: [
-        "custom.hardware.biometrics.fingerprint.udfps-V1-rust",
-        "libandroid_logger",
-        "libbinder_rs",
-        "liblog_rust",
-        "libsde_drm_fod_bindgen",
-    ],
-}
-
-rust_bindgen {
-    name: "libsde_drm_fod_bindgen",
-    crate_name: "sde_drm",
-    source_stem: "bindings",
-    wrapper_src: "udfps/sde_drm.h",
-    header_libs: ["generated_kernel_headers"],
-    bindgen_flags: ["--allowlist-var=FOD_PRESSED_LAYER_ZORDER"],
-    vendor: true,
-}

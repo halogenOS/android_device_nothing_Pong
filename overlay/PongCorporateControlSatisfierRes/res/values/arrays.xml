@@ -36,10 +36,10 @@
         <item>SYSPROP_HIDE.ro.build.nothing.feature.diff.device.Pong</item>
         <item>SYSPROP_HIDE.init.svc.ltpo-hal-pong</item>
         <item>SYSPROP_HIDE.init.svc.vendor.fingerprint-nothing</item>
-        <item>SYSPROP_HIDE.init.svc_debug_pid.custom.hardware.biometrics.fingerprint.udfps-nothing</item>
+        <item>SYSPROP_HIDE.init.svc_debug_pid.custom.hardware.biometrics.fingerprint.udfps-sde</item>
         <item>SYSPROP_HIDE.init.svc_debug_pid.ltpo-hal-pong</item>
         <item>SYSPROP_HIDE.init.svc_debug_pid.vendor.fingerprint-nothing</item>
-        <item>SYSPROP_HIDE.ro.boottime.custom.hardware.biometrics.fingerprint.udfps-nothing</item>
+        <item>SYSPROP_HIDE.ro.boottime.custom.hardware.biometrics.fingerprint.udfps-sde</item>
         <item>SYSPROP_HIDE.ro.boottime.ltpo-hal-pong</item>
         <item>SYSPROP_HIDE.ro.boottime.vendor.fingerprint-nothing</item>
     </string-array>
