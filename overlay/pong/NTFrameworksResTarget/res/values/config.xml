@@ -57,6 +57,10 @@
     <!-- Default color temperature, in Kelvin, used by display white balance. -->
     <integer name="config_displayWhiteBalanceColorTemperatureDefault">6500</integer>
 
+    <!-- See AmbientSensor.AmbientColorTemperatureSensor.
+         The ambient color temperature sensor name. -->
+    <string name="config_displayWhiteBalanceColorTemperatureSensorName">custom.sensor.ambient_color_temperature</string>
+
     <!-- Indicate available ColorDisplayManager.COLOR_MODE_xxx. -->
     <integer-array name="config_availableColorModes">
         <item>0</item>
