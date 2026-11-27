@@ -154,11 +154,7 @@ Return<Result> HalProxy::setOperationMode(OperationMode mode) {
 }
 
 Return<Result> HalProxy::activate(int32_t sensorHandle, bool enabled) {
-    if (!isSubHalIndexValid(sensorHandle)) {
-        return Result::BAD_VALUE;
-    }
-    return getSubHalForSensorHandle(sensorHandle)
-            ->activate(clearSubHalIndex(sensorHandle), enabled);
+    return mDerivedSensorRouter->activate(ProxySensorHandle{sensorHandle}, enabled);
 }
 
 Return<Result> HalProxy::initialize_2_1(
@@ -271,18 +267,13 @@ Return<Result> HalProxy::initializeCommon(
 
 Return<Result> HalProxy::batch(int32_t sensorHandle, int64_t samplingPeriodNs,
                                int64_t maxReportLatencyNs) {
-    if (!isSubHalIndexValid(sensorHandle)) {
-        return Result::BAD_VALUE;
-    }
-    return getSubHalForSensorHandle(sensorHandle)
-            ->batch(clearSubHalIndex(sensorHandle), samplingPeriodNs, maxReportLatencyNs);
+    return mDerivedSensorRouter->batch(
+            ProxySensorHandle{sensorHandle},
+            {.samplingPeriodNs = samplingPeriodNs, .maxReportLatencyNs = maxReportLatencyNs});
 }
 
 Return<Result> HalProxy::flush(int32_t sensorHandle) {
-    if (!isSubHalIndexValid(sensorHandle)) {
-        return Result::BAD_VALUE;
-    }
-    return getSubHalForSensorHandle(sensorHandle)->flush(clearSubHalIndex(sensorHandle));
+    return mDerivedSensorRouter->flush(ProxySensorHandle{sensorHandle});
 }
 
 Return<Result> HalProxy::injectSensorData_2_1(const V2_1::Event& event) {
@@ -531,6 +522,11 @@ void* HalProxy::getHandleForSubHalSharedObject(const std::string& filename) {
 
 void HalProxy::init() {
     initializeSensorList();
+    mDerivedSensorRouter = std::make_unique<DerivedSensorRouter>(
+            mSensors, ProxySensorHandle{setSubHalIndex(0, mSubHalList.size())}, mSubHalSensors);
+    for (const SensorInfo& sensor : mDerivedSensorRouter->derivedSensors()) {
+        mSensors[sensor.sensorHandle] = sensor;
+    }
 }
 
 void HalProxy::stopThreads() {
@@ -566,6 +562,36 @@ void HalProxy::disableAllSensors() {
         int32_t sensorHandle = sensorEntry.first;
         activate(sensorHandle, false /* enabled */);
     }
+}
+
+Result HalProxy::SubHalSensorsOfProxy::activate(ProxySensorHandle sensorHandle, bool enabled) {
+    int32_t handle = static_cast<int32_t>(sensorHandle);
+    if (!mHalProxy.isSubHalIndexValid(handle)) {
+        return Result::BAD_VALUE;
+    }
+    return mHalProxy.getSubHalForSensorHandle(handle)->activate(clearSubHalIndex(handle), enabled);
+}
+
+Result HalProxy::SubHalSensorsOfProxy::batch(ProxySensorHandle sensorHandle, SensorBatch batch) {
+    int32_t handle = static_cast<int32_t>(sensorHandle);
+    if (!mHalProxy.isSubHalIndexValid(handle)) {
+        return Result::BAD_VALUE;
+    }
+    return mHalProxy.getSubHalForSensorHandle(handle)->batch(
+            clearSubHalIndex(handle), batch.samplingPeriodNs, batch.maxReportLatencyNs);
+}
+
+Result HalProxy::SubHalSensorsOfProxy::flush(ProxySensorHandle sensorHandle) {
+    int32_t handle = static_cast<int32_t>(sensorHandle);
+    if (!mHalProxy.isSubHalIndexValid(handle)) {
+        return Result::BAD_VALUE;
+    }
+    return mHalProxy.getSubHalForSensorHandle(handle)->flush(clearSubHalIndex(handle));
+}
+
+void HalProxy::SubHalSensorsOfProxy::postEventsToFramework(const std::vector<Event>& events) {
+    mHalProxy.writeEventsToMessageQueue(events, 0 /* numWakeupEvents */,
+                                        false /* wakelockLocked */);
 }
 
 void HalProxy::startPendingWritesThread(HalProxy* halProxy) {
@@ -663,9 +689,16 @@ void HalProxy::resetSharedWakelock() {
 
 void HalProxy::postEventsToMessageQueue(const std::vector<Event>& events, size_t numWakeupEvents,
                                         V2_0::implementation::ScopedWakelock wakelock) {
+    mDerivedSensorRouter->routeEvents(events, [&](const std::vector<Event>& routedEvents) {
+        writeEventsToMessageQueue(routedEvents, numWakeupEvents, wakelock.isLocked());
+    });
+}
+
+void HalProxy::writeEventsToMessageQueue(const std::vector<Event>& events, size_t numWakeupEvents,
+                                         bool wakelockLocked) {
     size_t numToWrite = 0;
     std::lock_guard<std::mutex> lock(mEventQueueWriteMutex);
-    if (wakelock.isLocked()) {
+    if (wakelockLocked) {
         incrementRefCountAndMaybeAcquireWakelock(numWakeupEvents);
     }
     if (mPendingWriteEventsQueue.empty()) {

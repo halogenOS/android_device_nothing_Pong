@@ -17,12 +17,14 @@ cc_binary {
     relative_install_path: "hw",
     srcs: [
         "service.cpp",
+        "DerivedSensorRouter.cpp",
         "HalProxy.cpp",
         "HalProxyCallback.cpp",
     ],
     init_rc: ["android.hardware.sensors@2.1-service.nt.pong-multihal.rc"],
     vintf_fragments: ["android.hardware.sensors@2.1.nt.pong-multihal.xml"],
     header_libs: [
+        "android.hardware.sensors@2.X-multihal.header",
         "android.hardware.sensors@2.X-shared-utils",
     ],
     shared_libs: [
@@ -39,7 +41,23 @@ cc_binary {
     ],
     static_libs: [
         "android.hardware.sensors@1.0-convert",
-        "android.hardware.sensors@2.X-multihal",
+    ],
+}
+
+cc_test {
+    name: "DerivedSensorRouterTest",
+    defaults: ["hidl_defaults"],
+    host_supported: true,
+    srcs: [
+        "DerivedSensorRouter.cpp",
+        "tests/DerivedSensorRouterTest.cpp",
+    ],
+    shared_libs: [
+        "android.hardware.sensors@1.0",
+        "android.hardware.sensors@2.0",
+        "android.hardware.sensors@2.1",
+        "libhidlbase",
+        "liblog",
     ],
 }
 
