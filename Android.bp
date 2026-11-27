@@ -73,3 +73,17 @@ install_symlink {
     installed_location: "firmware/wlan/qca_cld/qca6490/WCNSS_qcom_cfg.ini",
     symlink_target: "/vendor/etc/wifi/qca6490/WCNSS_qcom_cfg.ini",
 }
+
+// The lints of the Rust services of the device, on top of the android lint set.
+rust_defaults {
+    name: "device_nothing_Pong_rust_lints",
+    clippy_lints: "android",
+    flags: [
+        "-D clippy::all",
+        "-D clippy::pedantic",
+        "-D clippy::undocumented_unsafe_blocks",
+        "-D unsafe_op_in_unsafe_fn",
+        "-D unused_results",
+        "-D clippy::let_underscore_must_use",
+    ],
+}
