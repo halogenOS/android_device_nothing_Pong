@@ -8,53 +8,88 @@ package {
     default_applicable_licenses: ["device_nothing_Pong_license"],
 }
 
-cc_binary {
-    name: "android.hardware.biometrics.fingerprint-service.nothing",
+rust_bindgen {
+    name: "liblegacy_fingerprint_bindgen",
     vendor: true,
+    crate_name: "legacy_fingerprint",
+    source_stem: "bindings",
+    wrapper_src: "include/fingerprint.h",
+    header_libs: ["libhardware_headers"],
+    bindgen_flags: [
+        "--allowlist-function=hw_get_module_by_class",
+        "--allowlist-type=fingerprint_.*",
+        "--allowlist-var=FINGERPRINT_.*",
+        "--allowlist-var=HW_AUTH_TOKEN_VERSION",
+    ],
+}
+
+rust_defaults {
+    name: "libfingerprint_nothing_defaults",
+    defaults: ["device_nothing_Pong_rust_lints"],
+    vendor: true,
+    crate_name: "fingerprint_nothing",
+    crate_root: "src/lib.rs",
+    srcs: ["src/**/*.rs"],
+    rustlibs: [
+        "android.hardware.biometrics.common-V4-rust",
+        "android.hardware.biometrics.fingerprint-V4-rust",
+        "android.hardware.keymaster-V4-rust",
+        "libandroid_hardware_biometrics_fingerprint_nothingprops_rust",
+        "libbinder_rs",
+        "liblog_rust",
+        "libnix",
+        "libthiserror",
+    ],
+}
+
+rust_library {
+    name: "libfingerprint_nothing",
+    defaults: ["libfingerprint_nothing_defaults"],
+}
+
+rust_test {
+    name: "libfingerprint_nothing_test",
+    defaults: ["libfingerprint_nothing_defaults"],
+    rustlibs: ["libtempfile"],
+    test_suites: ["general-tests"],
+    auto_gen_config: true,
+}
+
+rust_defaults {
+    name: "android.hardware.biometrics.fingerprint-service.nothing_defaults",
+    defaults: ["device_nothing_Pong_rust_lints"],
+    vendor: true,
+    crate_root: "bin/main.rs",
+    srcs: ["bin/*.rs"],
+    rustlibs: [
+        "libandroid_logger",
+        "libbinder_rs",
+        "libfingerprint_nothing",
+        "liblegacy_fingerprint_bindgen",
+        "liblog_rust",
+        "libthiserror",
+    ],
+    shared_libs: ["libhardware"],
+}
+
+rust_binary {
+    name: "android.hardware.biometrics.fingerprint-service.nothing",
+    defaults: ["android.hardware.biometrics.fingerprint-service.nothing_defaults"],
     relative_install_path: "hw",
     init_rc: ["android.hardware.biometrics.fingerprint-service.nothing.rc"],
     vintf_fragments: ["android.hardware.biometrics.fingerprint-service.nothing.xml"],
-    local_include_dirs: ["include"],
-    cflags: [
-        "-O3",
-    ],
-    srcs: [
-        "CancellationSignal.cpp",
-        "FodIllumination.cpp",
-        "Fingerprint.cpp",
-        "LockoutTracker.cpp",
-        "Session.cpp",
-        "service.cpp",
-    ],
-    shared_libs: [
-        "libbase",
-        "libbinder_ndk",
-        "libcutils",
-        "libhardware",
-        "libdl",
-        "liblog",
-        "android.hardware.biometrics.fingerprint-V4-ndk",
-        "android.hardware.biometrics.common-V4-ndk",
-        "android.hardware.biometrics.common.thread",
-        "android.hardware.biometrics.common.util",
-        "android.hardware.biometrics.common.config",
-    ],
-    static_libs: ["libandroid.hardware.biometrics.fingerprint.NothingProps"],
-    lto: { thin: true },
 }
 
-cc_test {
-    name: "FodIlluminationTest",
-    host_supported: true,
-    local_include_dirs: ["include"],
+rust_test {
+    name: "android.hardware.biometrics.fingerprint-service.nothing_test",
+    defaults: ["android.hardware.biometrics.fingerprint-service.nothing_defaults"],
     srcs: [
-        "FodIllumination.cpp",
-        "tests/FodIlluminationTest.cpp",
+        "testdata/cpp_hal_acquired.in",
+        "testdata/cpp_hal_errors.in",
     ],
-    shared_libs: [
-        "libbase",
-        "liblog",
-    ],
+    rustlibs: ["android.hardware.biometrics.fingerprint-V4-rust"],
+    test_suites: ["general-tests"],
+    auto_gen_config: true,
 }
 
 sysprop_library {
