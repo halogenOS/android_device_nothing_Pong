@@ -19,4 +19,7 @@
     <string name="proximity_sensor_type" translatable="false">android.sensor.pocket_mode</string>
     <item name="proximity_sensor_threshold" format="float" type="dimen">0.5</item>
 
+    <!-- Whether to show a warning notification when device's skin temperature is high. -->
+    <integer name="config_showTemperatureWarning">1</integer>
+
 </resources>
