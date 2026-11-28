@@ -246,6 +246,21 @@ TEST_F(DerivedSensorRouterTest, ReportsOnlyChangesOfDerivedValue) {
               (std::vector<ReceivedEvent>{{kDerivedHandle, 5222}, {kDerivedHandle, 5300}}));
 }
 
+TEST_F(DerivedSensorRouterTest, ReportsNothingWhileSourceCannotMeasure) {
+    router.activate(kDerivedHandle, true);
+    const float unmeasured = *kDerivedSensors.front().unmeasuredSourceValue;
+    EXPECT_EQ(route({colorEvent(1, unmeasured), colorEvent(2, 5222), colorEvent(3, unmeasured),
+                     colorEvent(4, 5222)}),
+              (std::vector<ReceivedEvent>{{kDerivedHandle, 5222}}));
+}
+
+TEST_F(DerivedSensorRouterTest, SendsNoUnmeasuredValueAsFirstEvent) {
+    router.activate(kSourceHandle, true);
+    route({colorEvent(1, *kDerivedSensors.front().unmeasuredSourceValue)});
+    router.activate(kDerivedHandle, true);
+    EXPECT_TRUE(subHal.frameworkEvents.empty());
+}
+
 TEST_F(DerivedSensorRouterTest, SendsLatestValueAsFirstEventToNewlyEnabledHandle) {
     router.activate(kSourceHandle, true);
     route({colorEvent(1, 5222)});

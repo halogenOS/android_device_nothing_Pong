@@ -103,6 +103,7 @@ DerivedSensorRouter::DerivedSensorRouter(const std::map<int32_t, SensorInfo>& se
                                        .handle = derivedHandle,
                                        .type = descriptor.type,
                                        .sourceValueIndex = descriptor.sourceValueIndex,
+                                       .unmeasuredSourceValue = descriptor.unmeasuredSourceValue,
                                        .reportsOnChange = reportsOnChange(sourceInfo),
                                });
         sourceSensor.requestState.requests.try_emplace(sourceHandle);
@@ -319,6 +320,9 @@ void DerivedSensorRouter::appendDataEvent(SourceSensor& source, ProxySensorHandl
 
     const DerivedSensor& derived = source.derivedSensors.at(receiver);
     float value = sourceEvent.u.data[derived.sourceValueIndex];
+    if (derived.unmeasuredSourceValue == value) {
+        return;
+    }
     auto [lastValue, isFirstEvent] =
             source.routingState.lastDerivedValues.try_emplace(receiver, value);
     if (!isFirstEvent) {

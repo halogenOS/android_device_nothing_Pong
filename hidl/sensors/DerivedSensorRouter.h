@@ -90,6 +90,7 @@ class DerivedSensorRouter {
         ProxySensorHandle handle;
         SensorType type;
         size_t sourceValueIndex;
+        std::optional<float> unmeasuredSourceValue;
         bool reportsOnChange;
 
         Event deriveEvent(const Event& sourceEvent) const;
