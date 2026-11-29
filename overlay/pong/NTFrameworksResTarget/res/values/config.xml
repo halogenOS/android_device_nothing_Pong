@@ -495,4 +495,7 @@
 
     <!-- Offer the restriction of the screensaver to wireless charging -->
     <bool name="config_supportDreamWirelessChargingRestriction">true</bool>
+
+    <!-- Keep the screensaver in a dark room instead of replacing it with the low light clock -->
+    <bool name="config_lowLightDisplayBehaviorEnabledDefault">false</bool>
 </resources>
