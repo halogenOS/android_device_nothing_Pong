@@ -48,4 +48,7 @@
 
     <!-- The radius of the enrollment progress bar, in dp -->
     <integer name="config_udfpsEnrollProgressBar" translatable="false">96</integer>
+
+    <!-- Whether to offer starting the screensaver while the phone stands still on its edge -->
+    <bool name="config_posturing_supported">true</bool>
 </resources>
